@@ -1,4 +1,3 @@
-
 package upt.group5.studymatch.service;
 
 import java.util.List;
@@ -19,11 +18,11 @@ public class StudentService {
         this.studentRepository = studentRepository;
     }
 
-    //criar estudante
+    // create student
     public Student createStudent(Student student) {
         validateStudent(student);
 
-        //verificar email
+        // check if email already exists
         if (studentRepository.existsByEmail(student.getEmail())) {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
@@ -35,12 +34,12 @@ public class StudentService {
         return studentRepository.save(student);
     }
 
-    // Listar todos os estudantes
+    // get all students
     public List<Student> getAllStudents() {
         return studentRepository.findAll();
     }
 
-    // Procurar estudante pelo ID
+    // find student by id
     public Student getStudentById(Long id) {
         return studentRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(
@@ -49,7 +48,7 @@ public class StudentService {
             ));
     }
 
-    // Atualizar estudante
+    // update student information as admin
     public Student updateStudent(Long id, Student updatedStudent) {
         Student student = getStudentById(id);
 
@@ -70,7 +69,23 @@ public class StudentService {
         return studentRepository.save(student);
     }
 
-    // Validar dados recebidos
+    // update only allowed personal information
+    public Student updatePersonalInformation(Long id, String name) {
+        Student student = getStudentById(id);
+
+        if (isBlank(name)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Name is required"
+            );
+        }
+
+        student.setName(name);
+
+        return studentRepository.save(student);
+    }
+
+    // validate student information
     private void validateStudent(Student student) {
         if (student == null
                 || isBlank(student.getInstitutionalNumber())

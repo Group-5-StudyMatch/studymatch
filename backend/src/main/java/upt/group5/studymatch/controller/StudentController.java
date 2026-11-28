@@ -1,10 +1,15 @@
 package upt.group5.studymatch.controller;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,7 +17,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
+import upt.group5.studymatch.dto.StudentPersonalUpdateDTO;
 import upt.group5.studymatch.dto.StudentRequestDTO;
 import upt.group5.studymatch.dto.StudentResponseDTO;
 import upt.group5.studymatch.model.Student;
@@ -24,55 +31,155 @@ public class StudentController {
 
     private final StudentService studentService;
 
+    @Value("${app.security.enabled:false}")
+    private boolean securityEnabled;
+
     public StudentController(StudentService studentService) {
         this.studentService = studentService;
     }
 
-    // Criar um estudante
+    // create a student
     @PostMapping
-    public ResponseEntity<StudentResponseDTO> createStudent(@RequestBody StudentRequestDTO request) {
+    public ResponseEntity<StudentResponseDTO> createStudent(
+            @RequestBody StudentRequestDTO request) {
 
-        // converter os dados recebidos num Student
         Student student = new Student(
             request.getInstitutionalNumber(),
             request.getName(),
             request.getEmail()
         );
 
-        // guardar o estudante através do serviço
         Student createdStudent = studentService.createStudent(student);
 
-        // Converter o estudante guardado num DTO de resposta
-        StudentResponseDTO response = new StudentResponseDTO(
-            createdStudent.getId(),
-            createdStudent.getInstitutionalNumber(),
-            createdStudent.getName(),
-            createdStudent.getEmail()
-        );
-
-        // Devolver HTTP 201 com os dados do estudante
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(toDTO(createdStudent));
     }
 
-    // Listar todos os estudantes
+    // get all students
     @GetMapping
     public List<StudentResponseDTO> getAllStudents() {
         return studentService.getAllStudents()
             .stream()
-            .map(student -> new StudentResponseDTO(
-                student.getId(),
-                student.getInstitutionalNumber(),
-                student.getName(),
-                student.getEmail()
-            ))
+            .map(this::toDTO)
             .collect(Collectors.toList());
     }
 
-    // Consultar um estudante pelo ID
+    // find student by id
     @GetMapping("/{id}")
     public StudentResponseDTO getStudentById(@PathVariable Long id) {
         Student student = studentService.getStudentById(id);
 
+        return toDTO(student);
+    }
+
+    // update student information based on the authenticated role
+    @PutMapping("/{id}")
+    public StudentResponseDTO updateStudent(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> request,
+            Authentication authentication) {
+
+        boolean isAdmin = authentication != null
+            && authentication.getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                    authority.getAuthority().equals("ROLE_ADMIN")
+                );
+
+        boolean isStudent = authentication != null
+            && authentication.getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                    authority.getAuthority().equals("ROLE_STUDENT")
+                );
+
+        // allow full updates for admins or when security is disabled
+        if (!securityEnabled || isAdmin) {
+
+            StudentRequestDTO dto = new StudentRequestDTO();
+
+            dto.setInstitutionalNumber(
+                getStringField(request, "institutionalNumber")
+            );
+            dto.setName(getStringField(request, "name"));
+            dto.setEmail(getStringField(request, "email"));
+
+            Student student = new Student(
+                dto.getInstitutionalNumber(),
+                dto.getName(),
+                dto.getEmail()
+            );
+
+            Student updatedStudent =
+                studentService.updateStudent(id, student);
+
+            return toDTO(updatedStudent);
+        }
+
+        // allow students to update only their name
+        if (isStudent) {
+
+            // reject fields that students are not allowed to modify
+            for (String field : request.keySet()) {
+                if (!field.equals("name")) {
+                    throw new AccessDeniedException(
+                        "Students can only update their name"
+                    );
+                }
+            }
+
+            StudentPersonalUpdateDTO dto =
+                new StudentPersonalUpdateDTO();
+
+            dto.setName(getStringField(request, "name"));
+
+            Student updatedStudent =
+                studentService.updatePersonalInformation(
+                    id,
+                    dto.getName()
+                );
+
+            return toDTO(updatedStudent);
+        }
+
+        throw new AccessDeniedException("Access denied");
+    }
+
+    // return a forbidden response with a custom error message
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(
+            AccessDeniedException exception) {
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+            .body(Map.of(
+                "status", HttpStatus.FORBIDDEN.value(),
+                "message", exception.getMessage()
+            ));
+    }
+
+    // validate the type of a received field
+    private String getStringField(
+            Map<String, Object> request,
+            String field) {
+
+        Object value = request.get(field);
+
+        if (value == null) {
+            return null;
+        }
+
+        if (!(value instanceof String)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Invalid value for field: " + field
+            );
+        }
+
+        return (String) value;
+    }
+
+    // convert student to response dto
+    private StudentResponseDTO toDTO(Student student) {
         return new StudentResponseDTO(
             student.getId(),
             student.getInstitutionalNumber(),
@@ -80,28 +187,4 @@ public class StudentController {
             student.getEmail()
         );
     }
-
-    // Atualizar um estudante
-    @PutMapping("/{id}")
-    public StudentResponseDTO updateStudent(@PathVariable Long id,@RequestBody StudentRequestDTO request) {
-
-        // converter o DTO recebido num Student
-        Student student = new Student(
-            request.getInstitutionalNumber(),
-            request.getName(),
-            request.getEmail()
-        );
-
-        // atualizar o estudante através do serviço
-        Student updatedStudent = studentService.updateStudent(id, student);
-
-        // converter o estudante atualizado num DTO de resposta
-        return new StudentResponseDTO(
-            updatedStudent.getId(),
-            updatedStudent.getInstitutionalNumber(),
-            updatedStudent.getName(),
-            updatedStudent.getEmail()
-        );
-    }
 }
-

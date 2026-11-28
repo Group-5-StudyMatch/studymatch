@@ -4,7 +4,6 @@ public class SelfAssessmentSkillDTO {
 
     private Long skillId;
     private Integer level;
-
     public SelfAssessmentSkillDTO() {
     }
 
