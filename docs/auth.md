@@ -1,6 +1,6 @@
 # 1. Purpose and Scope
 
-This document defines StudyMatch's authentication and authorization decisions before security code is implemented. It specifies user roles, login and logout, password storage, JWT rules, the association between user accounts and student records, and access permissions for existing and planned API endpoints.
+This document defines StudyMatch's authentication and authorization decisions and the implementation status after A2 (#51) and A3 (#52). It specifies user roles, login and logout, password storage, JWT rules, the association between user accounts and student records, and access permissions for existing and planned API endpoints.
 
 Permissions must be enforced by the backend. Hiding a button or page in the frontend is not a substitute for server-side authorization.
 
@@ -90,7 +90,7 @@ After initial setup, authenticated administrators manage all other accounts.
 
 Students may read their own records and update only non-academic personal fields, such as preferences and goals. They may not change their role, `studentId`, grades, academic records, or competencies calculated from grades.
 
-Because the existing `PUT /api/students/{id}` endpoint accepts a student update request, authorization must prevent `STUDENT` users from modifying academic fields, preferably through dedicated request DTOs or a separate personal-profile endpoint. **Allowing the entire `PUT` request merely because the student owns the ID is not sufficient.**
+With security enabled, A3 restricts `PUT /api/students/{id}` to administrators and the student who owns the record. Administrators may update the institutional number, name and email. Students may update only their own name through `StudentPersonalUpdateDTO`; any additional request field is rejected with HTTP 403. The name-only restriction is subject to team confirmation. Goals and preferences remain planned features.
 
 ## 8.2 Shared Profiles
 
@@ -112,7 +112,7 @@ For authorization purposes, a shared group must belong to a formation that the a
 
 # 9. Permission Matrix — Existing Endpoints
 
-The following **17 HTTP endpoints** were identified in the current StudyMatch controllers. The table describes the intended authorization policy, **not security behavior already implemented**.
+The following **17 HTTP endpoints** were identified in the current StudyMatch controllers. The table describes the authorization policy implemented in A3 when `app.security.enabled=true`.
 
 **Legend:** ✓ = allowed; — = denied; **Own** = only when the requested student ID matches the authenticated account's `studentId`; **Limited** = only approved non-academic fields; **Public** = no login required, provided no sensitive data is exposed.
 
@@ -121,7 +121,7 @@ The following **17 HTTP endpoints** were identified in the current StudyMatch co
 | POST | `/api/students` | ✓ | — | — | Creates a student record, not a login account |
 | GET | `/api/students` | ✓ | ✓ | — | Administrative/educational listing; no private bulk listing for students |
 | GET | `/api/students/{id}` | ✓ | ✓ | Own | Student access only when `id == studentId` |
-| PUT | `/api/students/{id}` | ✓ | — | Limited | Students may update only their own non-academic personal fields; validate fields server-side |
+| PUT | `/api/students/{id}` | ✓ | — | Limited | Students may update only their own name; all other request fields are rejected |
 | POST | `/api/students/{studentId}/academic-records` | ✓ | — | — | Academic-record changes are reserved for administrators |
 | GET | `/api/students/{studentId}/academic-records` | ✓ | ✓ | Own | Teacher access is limited to authorized educational purposes |
 | GET | `/api/students/{studentId}/competencies` | ✓ | ✓ | Own | Peers' shared competencies must be served through a restricted shared-profile response |
@@ -136,11 +136,11 @@ The following **17 HTTP endpoints** were identified in the current StudyMatch co
 | GET | `/api/health` | Public | Public | Public | Technical health information only; no secrets |
 | GET | `/api/status` | Public | Public | Public | Non-sensitive status information only |
 
-**Implementation note:** existing `GET /api/students/{id}` and `PUT /api/students/{id}` may require distinct response/request DTOs, field-level validation, or separate routes to enforce this matrix. The matrix does not imply that the current controllers already support these restrictions.
+**Implementation note:** `SecurityConfig` enforces the role matrix and delegates ownership checks to `StudentAuthorizationService`. The service resolves the active account from the authenticated identity and compares its associated student ID with the requested ID. `StudentController` enforces field-level restrictions on updates. Onboarding additionally requires no academic history and a valid questionnaire containing all eight predefined skills.
 
 # 10. Permission Matrix — Planned or Proposed Endpoints
 
-The paths below are **proposed API contracts for planning**. Planned features include authentication, account management, goals, statistics, group formations, groups, and portfolios, but the exact HTTP paths are not necessarily fixed by the backlog. Final paths must be agreed with the implementation issues and the team.
+The paths below are **proposed API contracts for planning**. Authentication endpoints `/api/auth/login` and `/api/auth/me` were implemented in A2 and are protected according to this table in A3. The remaining paths are planned. Planned features include account management, goals, statistics, group formations, groups, and portfolios, but the exact HTTP paths are not necessarily fixed by the backlog. Final paths must be agreed with the implementation issues and the team.
 
 **Legend:** ✓ = allowed; — = denied; **Group** = allowed only if the authenticated student and the profile owner share at least one active group; **Public** = no authentication required.
 
@@ -179,17 +179,23 @@ The paths below are **proposed API contracts for planning**. Planned features in
 
 **Meaning of “Group”:** a `STUDENT` may access the shared resource only if the authenticated student and its owner belong to at least one active group in common. Teachers and administrators are not subject to this group-membership condition, but may access only information appropriate to their authorized purpose.
 
+**A3 route protection:** `/api/users/**` is reserved for ADMIN; `/api/formations/**`, `/api/dashboard/**` and `/api/stats/**` are reserved for ADMIN and TEACHER. These rules do not imply that the corresponding controllers exist. Other unmatched `/api/**` requests are denied when security is enabled. Future personal and shared-profile routes still require implementation and explicit authorization rules.
+
 **Planning note:** this table combines endpoints associated with planned Sprint 3 features and additional endpoints proposed to support the agreed decisions. It does not claim that every path is explicitly required by the backlog or must be implemented in this sprint. If the team chooses different paths or combines operations, the matrix must be updated before implementation.
 
 # 11. Authorization Rules and HTTP Responses
 
 1. **Unauthenticated:** a request to a protected endpoint without a valid token returns `401 Unauthorized`.
-2. **Forbidden:** an authenticated user lacking the required role or relationship receives `403 Forbidden`. When appropriate to avoid revealing the existence of a private resource, the API may consistently use `404 Not Found` instead.
+2. **Forbidden:** an authenticated user lacking the required role or relationship receives `403 Forbidden`. A3 returns HTTP 403 for role and ownership violations, including access to another student's private resources. The response contains `{"status":403,"message":"Access denied"}`. Attempts by students to update prohibited fields return `{"status":403,"message":"Students can only update their name"}`. Any future use of HTTP 404 to conceal resource existence requires a separate policy decision.
 3. **Ownership:** endpoints for personal data derive `studentId` from the authenticated account. An identifier in the URL is never proof of ownership.
 4. **Shared group:** access to shared profiles and goals is checked server-side on every request and requires a common active group.
 5. **Allowed fields:** student updates must not permit `STUDENT` users to change grades, roles, `studentId`, or academic fields.
 6. **Least privilege:** new endpoints deny access to roles that are not explicitly authorized; the matrix must be updated whenever the API contract changes.
 7. **Response data:** endpoints return only fields required for the operation and must not disclose private information by default.
+
+# 11.1 Security Activation
+
+A3 authorization is active only when `app.security.enabled=true` (environment variable `APP_SECURITY_ENABLED=true`). The default remains `false` until A7. With security disabled, the role and ownership restrictions are not enforced. This mode is intended for development and must not be used for a protected deployment. A valid environment-provided `JWT_SECRET` is required for JWT authentication. Never commit actual secrets.
 
 # 12. Planned Acceptance Tests
 
@@ -206,18 +212,27 @@ The paths below are **proposed API contracts for planning**. Planned features in
 - The initial administrator is created from environment variables without hardcoded credentials and is not duplicated on restart.
 - Logout removes the local token; the absence of immediate revocation is documented as a limitation.
 
+## 12.1 A3 Validation Results
+
+- Automated suite: 90 tests passed, zero failures, zero errors and zero skipped (`mvnw.cmd clean test`, 2026-11-28). This includes 59 A3 tests covering ownership, role authorization and student updates.
+- Manual checks: all 17 existing endpoints in Section 9 were checked with ADMIN, TEACHER and STUDENT (51 role/endpoint combinations), with security enabled. Additional checks covered unauthenticated access, cross-student access and prohibited update fields.
+- Both HTTP 403 response formats were confirmed during manual testing.
+- The onboarding success check required a student without academic history and all eight skills; the initial HTTP 409 was a business-rule conflict, not an authorization denial.
+- Planned account-management, group-sharing, goals, preferences and other future features are not certified by these results.
+
 # 13. Known Limitations and Items for Validation
 
 1. **`localStorage`:** JWT theft is possible if an XSS vulnerability occurs; this storage choice is retained because D3 requires it.
 2. **Logout without revocation:** a copied JWT may remain valid for up to eight hours after issuance.
 3. **Active groups:** the data model must clearly identify which formations/groups grant access to shared profiles.
 4. **Shared profiles:** dedicated responses are needed to avoid exposing private academic fields.
-5. **Personal editing:** the current `PUT /api/students/{id}` must be protected against updates to disallowed fields.
+5. **Personal editing:** A3 restricts student updates to the name field when security is enabled; the team must confirm whether additional personal fields should be editable.
 6. **New endpoints:** proposed paths must be aligned with implementation issues A1–A9, S1–S7, and G1–G12, and with navigation decisions.
-7. **Approval:** D3 should be considered complete only after review and approval by the other three team members, according to the backlog.
+7. **Security activation:** authorization is disabled by default until A7; protected deployments must enable it.
+8. **Approval:** D3 should be considered complete only after review and approval by the other three team members, according to the backlog.
 
 # 14. Decision Status
 
-This document defines the intended security policy for future implementation. **It does not mean that authentication, authorization, route protection, account management, or group-membership checks have already been implemented.**
+A2 (#51) implemented login and JWT authentication. A3 (#52) implemented backend role authorization, student ownership checks and field-level restrictions for the existing endpoints, conditional on security being enabled. Account management, group-membership checks and other proposed features remain planned unless implemented in their respective issues.
 
-After team approval, this English document should be saved as `docs/auth.md` on a dedicated branch and submitted through a pull request associated with issue #45.
+This document originated in D3 (#45). The A3 updates should be reviewed and submitted with the changes associated with issue #52. Team approval of outstanding policy decisions remains required.

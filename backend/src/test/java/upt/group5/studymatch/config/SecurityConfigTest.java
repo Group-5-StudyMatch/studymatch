@@ -1,4 +1,3 @@
-
 package upt.group5.studymatch.config;
 
 import org.junit.jupiter.api.BeforeEach;
