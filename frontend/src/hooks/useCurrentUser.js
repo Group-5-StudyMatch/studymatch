@@ -1,7 +1,15 @@
-// TEMPORARY: a former login doesnt exist yet
-// with the user from AuthContext, so the shell does not change.
-const TEMPORARY_USER = { name: 'Admin', role: 'ADMIN' }
+import { useContext } from 'react'
+import { AuthContext } from '../context/AuthContext'
 
 export function useCurrentUser() {
-  return { user: TEMPORARY_USER, logout: () => {} }
+const auth = useContext(AuthContext)
+
+if (!auth) {
+  throw new Error(
+    'useCurrentUser must be used inside AuthProvider'
+  )
+}
+
+return auth  
+
 }

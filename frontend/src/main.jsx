@@ -9,6 +9,7 @@ import theme from './theme/theme.js';
 import ToastProvider from './components/ToastProvider'
 import './index.css'
 import App from './App.jsx'
+import AuthProvider from './context/AuthProvider'
 
 // Inter font
 import '@fontsource/inter/400.css';
@@ -22,7 +23,9 @@ createRoot(document.getElementById('root')).render(
       <CssBaseline />
       <BrowserRouter>
         <ToastProvider>
-          <App />
+          <AuthProvider>
+            <App />
+          </AuthProvider>
         </ToastProvider>
       </BrowserRouter>
     </ThemeProvider>
