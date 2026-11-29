@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useFetch } from '../hooks/useFetch'
 import { getStudent } from '../api/studentApi'
 import { getSkills, submitOnboarding } from '../api/onboardingApi'
 import Status from '../components/Status'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 
 // the backend accepts 0 to 3; these labels are a proposal for the team
 // we map these values so the user doesn't just see numbers
@@ -36,7 +37,8 @@ function errorMessage(err) {
 }
 
 export default function Onboarding() {
-    const { id } = useParams()
+  const { user } = useCurrentUser()
+  const id  = String(user.studentId)
   const navigate = useNavigate()
 
   const student = useFetch(() => getStudent(id), [id])
@@ -63,14 +65,14 @@ export default function Onboarding() {
       id,
       skills.data.map((s) => ({ skillId: s.id, level: answers[s.id] })),
     )
-      .then(() => navigate(`/students/${id}/profile`))
+      .then(() => navigate('/me/profile')) // redirect to profile after successful submission
       .catch((err) => setError(errorMessage(err)))
       .finally(() => setSaving(false))
   }
 
   return (
     <>
-      <p><Link to="/students">&larr; Back to students</Link></p>
+      <p><Link to="/me/profile">&larr; Back to my profile</Link></p>
       <h1>Preliminary questionnaire{student.data ? `: ${student.data.name}` : ''}</h1>
       <p>You have no academic history in StudyMatch yet, so your answers build your
         initial profile. Once you have grades, they replace your self-assessment

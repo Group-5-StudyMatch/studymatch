@@ -44,7 +44,8 @@ public class AcademicRecordController {
             record.getStudent().getId(),
             record.getCourseUnit().getId(),
             record.getAssessmentName(),
-            record.getGrade()
+            record.getGrade(),
+            record.getCourseUnit().getName()
         );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -63,7 +64,8 @@ public class AcademicRecordController {
                 record.getStudent().getId(),
                 record.getCourseUnit().getId(),
                 record.getAssessmentName(),
-                record.getGrade()
+                record.getGrade(),
+                record.getCourseUnit().getName()
             ))
             .toList();
     }

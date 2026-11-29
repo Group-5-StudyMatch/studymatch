@@ -8,6 +8,8 @@ import { getCompetencies } from '../api/competencyApi'
 // our loading and error display component
 import Status from '../components/Status'
 
+import { useCurrentUser } from '../hooks/useCurrentUser'
+
 // a dictionary to translate backend codes into nice readable text
 const SOURCE_LABELS = {
   ACADEMIC: 'Academic records',
@@ -17,7 +19,18 @@ const SOURCE_LABELS = {
 
 export default function StudentProfile() {
   // Grab the student ID right out of the URL (e.g., /students/123/profile)
-  const { id } = useParams()
+  const { id: routeId } = useParams()
+  const { user } = useCurrentUser()
+  const isStudent = user.role === 'STUDENT'
+
+  const id = isStudent
+    ? String(user.studentId)
+    : routeId
+
+  const historyPath = isStudent
+    ? '/me/history'
+    : `/students/${id}/history`
+
   // make two API calls at the same time - one for the name, one for the skills
   const student = useFetch(() => getStudent(id), [id])
   const competencies = useFetch(() => getCompetencies(id), [id])
@@ -29,9 +42,29 @@ export default function StudentProfile() {
 
   return (
     <>
-      <p><Link to="/students">&larr; Back to students</Link></p>
+      {!isStudent && (
+        <p><Link to="/students">&larr; Back to students</Link></p>
+      )}
       <h1>Profile{student.data ? `: ${student.data.name}` : ''}</h1>
       <Status loading={student.loading} error={student.error} />
+
+      {isStudent && student.data && (
+        <p>
+          <Link to="/me/profile/edit">Edit personal information</Link>
+        </p>
+      )}
+
+      {isStudent &&
+        !competencies.loading &&
+        !competencies.error &&
+        Array.isArray(competencies.data) &&
+        competencies.data.every((c) => c.score == null) && (
+          <p>
+              <Link to="/me/onboarding">
+                Complete your self-assessment
+              </Link>
+          </p>
+      )}
 
       <h2>Competencies</h2>
       <Status loading={competencies.loading} error={competencies.error} />
@@ -40,7 +73,7 @@ export default function StudentProfile() {
         <p>
           No competency data yet. Scores appear once the student has grades in
           course units that are mapped to skills.{' '}
-          <Link to={`/students/${id}/history`}>Go to academic history</Link>
+          <Link to={historyPath}>Go to academic history</Link>
         </p>
       )}
 
@@ -81,7 +114,7 @@ export default function StudentProfile() {
       )}
 
       <p style={{ marginTop: 24 }}>
-        <Link to={`/students/${id}/history`}>Academic history</Link>
+        <Link to={historyPath}>Academic history</Link>
       </p>
     </>
   )

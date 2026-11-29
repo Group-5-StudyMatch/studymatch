@@ -15,6 +15,9 @@ import {
 // our reusable loading/error component
 import Status from '../components/Status'
 
+// grab the current user so we can check if they are a student or an admin
+import { useCurrentUser } from '../hooks/useCurrentUser'
+
 // a blank slate for the form so we can easily reset it later
 const EMPTY = { courseUnitId: '', assessmentName: '', grade: '' }
 
@@ -31,7 +34,15 @@ function saveErrorMessage(err){
 
 export default function AcademicHistory() {
   // grab the specific students ID right out of the URL
-  const { id } = useParams()
+  const { id: routeId } = useParams()
+
+  const { user } = useCurrentUser()
+  const isStudent = user.role === 'STUDENT'
+  const canAddGrades = user.role === 'ADMIN'
+
+  const id = isStudent
+    ? String(user.studentId)
+    : routeId
 
   // fire off three separate API calls as the page loads
   // 1. get student's basic info
@@ -39,7 +50,11 @@ export default function AcademicHistory() {
   // 2. get all grades they have
   const records = useFetch(() => getAcademicRecords(id), [id])
   // 3. get the master list of all possible course units for the dropdown menu
-  const units = useFetch(getCourseUnits)
+  const units = useFetch(() => canAddGrades
+    ? getCourseUnits()
+    : Promise.resolve({ data: [] }),
+    [canAddGrades]
+  )
 
 
   // set up the standard form state variables
@@ -75,6 +90,7 @@ export default function AcademicHistory() {
 
   // the user clicked "Add grade"
   const handleSubmit = (e) => {
+    if (!canAddGrades) return // sanity check - only admins can add grades
     e.preventDefault() // stop the page from reloading
     setSaveError(null) // clear old errors
 
@@ -109,7 +125,11 @@ export default function AcademicHistory() {
   return (
     <>
 
-      <p><Link to="/students">&larr; Back to students</Link></p>
+      <p>
+        <Link to={isStudent ? '/me/profile' : '/students'}>
+          {isStudent ? 'Back to my profile' : 'Back to students'}
+        </Link>
+      </p>
       
 
       <h1>Academic history{student.data ? `: ${student.data.name}` : ''}</h1>
@@ -133,7 +153,11 @@ export default function AcademicHistory() {
             {records.data.map((r) => (
               <tr key={r.id}>
 
-                <td>{unitsById[r.courseUnitId]?.name ?? `Unit #${r.courseUnitId}`}</td>
+                <td>
+                  {r.courseUnitName ??
+                    unitsById[r.courseUnitId]?.name ??
+                    'Course unit unavailable'}
+                </td>
                 <td>{r.assessmentName}</td>
                 <td>{r.grade}</td>
               </tr>
@@ -142,7 +166,8 @@ export default function AcademicHistory() {
         </table>
       )}
 
-
+      {canAddGrades && (
+      <>
       <h2>Add a grade</h2>
       <Status loading={units.loading} error={units.error} />
       
@@ -215,9 +240,11 @@ export default function AcademicHistory() {
             {saving ? 'Saving...' : 'Add grade'}
           </button>
         </form>
+        
       )}
     </>
-  )
+  )}
 
-  
+    </>
+  )
 }
