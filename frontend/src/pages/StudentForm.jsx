@@ -6,12 +6,20 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { createStudent, getStudent, updateStudent } from '../api/studentApi'
 import Status from '../components/Status'
 
+import { useCurrentUser } from '../hooks/useCurrentUser'
+
 // a blank slate for the form so we dont have to type this out multiple times
 const EMPTY = { institutionalNumber: '', name: '', email: '' }
 
 export default function StudentForm() {
   // look at the URL. is there an 'id' sitting in it?
-  const { id } = useParams()
+  const { id: routeId } = useParams()
+  const { user } = useCurrentUser()
+  const isStudent = user.role === 'STUDENT'
+  const id = isStudent
+  ? String(user.studentId)
+  : routeId
+
   // if there is an id, we are editing an existing student. if not, we are creating a new one
   const isEdit = Boolean(id)
   // the teleportation tool to send the user back to the list after they save the form
@@ -56,6 +64,12 @@ export default function StudentForm() {
   // make sure the user didnt leave any boxes blank, or type an invalid email
   const validate = () => {
     const errors = {}
+    if (isStudent) {
+      if (!form.name.trim()) {
+        errors.name = 'Required'
+      }
+      return errors
+    } 
     
     if(!form.institutionalNumber.trim()) errors.institutionalNumber = 'Required'
     if(!form.name.trim()) errors.name = 'Required'
@@ -78,7 +92,11 @@ export default function StudentForm() {
     if (Object.keys(errors).length > 0) return
 
     // clean the data before sending it to the backend
-    const payLoad = {
+    const payLoad = isStudent 
+    ? {
+      name: form.name.trim(),
+    }
+    : {
       institutionalNumber: form.institutionalNumber.trim(),
       name: form.name.trim(),
       email: form.email.trim(),
@@ -91,7 +109,14 @@ export default function StudentForm() {
     const request = isEdit ? updateStudent(id, payLoad) : createStudent(payLoad)
 
     request
-      .then((res) => navigate(isEdit ? '/students' : `/students/${res.data.id}/onboarding`)) // redirects the student to onboarding
+      .then((res) => navigate(
+        isStudent
+          ? '/me/profile'
+          : isEdit
+            ? '/students'
+            : `/students/${res.data.id}/profile`
+      )) //access-denied page, administrators cannot complete student onboarding
+
       .catch((err) => {
         // a 409 error usually means Conflict. Would be telling the email already exists
         if (err.response?.status === 409) {
@@ -127,14 +152,20 @@ export default function StudentForm() {
     return (
     <>
       
-      <h1>{isEdit ? 'Edit student' : 'New student'}</h1>
+      <h1>
+        {isStudent
+          ? 'Edit personal information'
+          : isEdit
+            ? 'Edit student'
+            : 'New student'}
+      </h1>
       
       <form onSubmit={handleSubmit} noValidate style={{ maxWidth: 420 }}>
         
         
-        {field('institutionalNumber', 'Institutional number')}
+        {!isStudent && field('institutionalNumber', 'Institutional number')}
         {field('name', 'Name')}
-        {field('email', 'Email', 'email')}
+        {!isStudent && field('email', 'Email', 'email')}
 
         <Status error={error} />
 
@@ -142,7 +173,9 @@ export default function StudentForm() {
           {saving ? 'Saving...' : 'Save'}
         </button>{' '}
         
-        <Link to="/students">Cancel</Link>
+        <Link to={isStudent ? '/me/profile' : '/students'}>
+          Cancel
+        </Link>
       </form>
     </>
   )

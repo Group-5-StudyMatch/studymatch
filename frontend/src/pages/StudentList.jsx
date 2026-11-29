@@ -4,6 +4,7 @@ import { useFetch } from '../hooks/useFetch'
 import { getStudents } from '../api/studentApi'
 import Status from '../components/Status'
 import { filterStudents } from '../utils/studentFilters'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 
 export default function StudentList() {
   const { data, loading, error } = useFetch(getStudents)
@@ -17,10 +18,15 @@ export default function StudentList() {
     [data, query]
   )
 
+  const { user } = useCurrentUser()
+  const isAdmin = user.role === 'ADMIN'
+
   return (
     <>
       <h1>Students</h1>
-      <p><Link to="/students/new">+ New student</Link></p>
+      {isAdmin && (
+        <p><Link to="/students/new">+ New student</Link></p>
+      )}
       <Status loading={loading} error={error} />
       {data && data.length === 0 && <p>No students yet.</p>}
       {data && data.length > 0 && (
@@ -61,10 +67,16 @@ export default function StudentList() {
             <td>{s.name}</td>
             <td>{s.email}</td>
             <td>
-              <Link to={`/students/${s.id}/edit`}>edit</Link>{' | '}
-              <Link to={`/students/${s.id}/history`}>history</Link>{' | '}
-              <Link to={`/students/${s.id}/profile`}>profile</Link>{' | '}
-              <Link to={`/students/${s.id}/onboarding`}>onboarding</Link>
+              {isAdmin && (
+                <>
+                  <Link to={`/students/${s.id}/edit`}>edit</Link>
+                  {' | '}
+                </>
+              )}
+
+              <Link to={`/students/${s.id}/history`}>history</Link>
+              {' | '}
+              <Link to={`/students/${s.id}/profile`}>profile</Link>
             </td>
           </tr>
         ))}

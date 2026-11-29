@@ -18,6 +18,9 @@ import AcademicHistory from './pages/AcademicHistory'
 import StudentProfile from './pages/StudentProfile'
 import Onboarding from './pages/Onboarding'
 import NotFound from './pages/NotFound'
+import RequireRole from './components/RequireRole'
+import Forbidden from './pages/Forbidden'
+
 
 // the main app component 
 export default function App() {
@@ -66,13 +69,47 @@ if (sessionError) {
       <Route element={
         user ? <Layout /> : <Navigate to="/login" replace />
         }>
-      <Route path="/" element={<Home />} />
-      <Route path="/students" element={<StudentList />} />
-      <Route path="/students/new" element={<StudentForm />} />
-      <Route path="/students/:id/edit" element={<StudentForm />} />
-      <Route path="/students/:id/history" element={<AcademicHistory />} />
-      <Route path="/students/:id/profile" element={<StudentProfile />} />
-      <Route path="/students/:id/onboarding" element={<Onboarding />} />
+      <Route path="/" element={
+        user?.role === 'STUDENT'
+          ? <Navigate to="/me/profile" replace />
+          : <Home />
+      } />
+
+      {/* Admin and teacher routes */}
+      <Route element={
+        <RequireRole roles={['ADMIN', 'TEACHER']} />
+      }>
+        <Route path="/students" element={<StudentList />} />
+        <Route path="/students/:id/history" element={<AcademicHistory />} />
+        <Route path="/students/:id/profile" element={<StudentProfile />} />
+      </Route>
+
+      {/* Administrator-only routes */}
+      <Route element={<RequireRole roles={['ADMIN']} />}>
+        <Route path="/students/new" element={<StudentForm />} />
+        <Route path="/students/:id/edit" element={<StudentForm />} />
+      </Route>
+
+      {/* Student-only routes */}
+      <Route element={<RequireRole roles={['STUDENT']} />}>
+        <Route path="/me/profile" element={<StudentProfile />} />
+        <Route path="/me/profile/edit" element={<StudentForm />} />
+        <Route path="/me/history" element={<AcademicHistory />} />
+        <Route path="/me/onboarding" element={<Onboarding />} />
+      </Route>
+
+      {/* Preserve the previous onboarding URL for its owner */}
+      <Route
+        path="/students/:id/onboarding"
+        element={
+          <RequireRole roles={['STUDENT']} ownStudent>
+            <Navigate to="/me/onboarding" replace />
+          </RequireRole>
+        }
+      />
+
+      <Route path="/403" element={<Forbidden />} />
+      <Route path="/404" element={<NotFound />} />
       <Route path="*" element={<NotFound />} />
 
       </Route>

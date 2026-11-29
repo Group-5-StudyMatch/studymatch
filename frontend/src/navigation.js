@@ -21,8 +21,8 @@ const NAV_ITEMS = [
   { label: 'Course units', to: '/admin/course-units', icon: MenuBookIcon, roles: ['ADMIN'], ready: false },
   { label: 'Academic records', to: '/admin/academic-records', icon: GradingIcon, roles: ['ADMIN'], ready: false },
   { label: 'Formations', to: '/formations', icon: GroupsIcon, roles: ['ADMIN', 'TEACHER'], ready: false },
-  { label: 'My profile', to: '/me/profile', icon: PersonIcon, roles: ['STUDENT'], ready: false },
-  { label: 'My history', to: '/me/history', icon: HistoryIcon, roles: ['STUDENT'], ready: false },
+  { label: 'My profile', to: '/me/profile', icon: PersonIcon, roles: ['STUDENT'], ready: true },
+  { label: 'My history', to: '/me/history', icon: HistoryIcon, roles: ['STUDENT'], ready: true },
   { label: 'My goals', to: '/me/goals', icon: FlagIcon, roles: ['STUDENT'], ready: false },
   { label: 'My portfolio', to: '/me/portfolio', icon: DescriptionIcon, roles: ['STUDENT'], ready: false },
 ]
@@ -45,6 +45,8 @@ const LABELS = {
   courses: 'Courses',
   'course-units': 'Course units',
   'academic-records': 'Academic records',
+  '403': 'Access denied',
+  '404': 'Page not found',
 }
 const SKIPPED = new Set(['admin', 'me'])
 const SINGULAR = { students: 'student', formations: 'formation' }
@@ -56,7 +58,7 @@ export function buildCrumbs(pathname) {
 
   segments.forEach((segment, index) => {
     path += `/${segment}`
-    if (SKIPPED.has(segment) || /^\d+$/.test(segment)) return
+    if (SKIPPED.has(segment) || (index > 0 && /^\d+$/.test(segment))) return
 
     let label = LABELS[segment]
     if (segment === 'new') {

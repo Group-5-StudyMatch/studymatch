@@ -53,8 +53,8 @@ export default function Login() {
   // Redirect authenticated users.
   if (user) {
     const destination =
-      user.role === 'STUDENT' && user.studentId != null
-        ? `/students/${user.studentId}/profile`
+      user.role === 'STUDENT'
+        ? '/me/profile'
         : '/'
 
     return <Navigate to={destination} replace />
