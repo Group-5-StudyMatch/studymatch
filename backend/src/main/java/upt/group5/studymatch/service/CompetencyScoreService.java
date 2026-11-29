@@ -9,6 +9,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import org.springframework.data.domain.Sort;
+import upt.group5.studymatch.model.Skill;
+import upt.group5.studymatch.repository.SkillRepository;
+
 import upt.group5.studymatch.dto.CompetencyScoreDTO;
 import upt.group5.studymatch.model.AcademicRecord;
 import upt.group5.studymatch.model.CompetencyScoreSource;
@@ -26,17 +30,20 @@ public class CompetencyScoreService {
     private final CourseUnitSkillRepository courseUnitSkillRepository;
     private final StudentRepository studentRepository;
     private final SelfAssessmentRepository selfAssessmentRepository;
+    private final SkillRepository skillRepository;
 
     public CompetencyScoreService(
             AcademicRecordRepository academicRecordRepository,
             CourseUnitSkillRepository courseUnitSkillRepository,
             StudentRepository studentRepository,
-            SelfAssessmentRepository selfAssessmentRepository) {
+            SelfAssessmentRepository selfAssessmentRepository,
+            SkillRepository skillRepository) {
 
         this.academicRecordRepository = academicRecordRepository;
         this.courseUnitSkillRepository = courseUnitSkillRepository;
         this.studentRepository = studentRepository;
         this.selfAssessmentRepository = selfAssessmentRepository;
+        this.skillRepository = skillRepository;
     }
 
     public List<CompetencyScoreDTO> calculateScores(Long studentId) {
@@ -109,9 +116,10 @@ public class CompetencyScoreService {
 
             double totalWeight = totalWeights.get(skillId);
 
-            double score = totalWeight > 0.0
-                    ? weightedSums.get(skillId) / totalWeight
-                    : null;
+            if (totalWeight <= 0.0) {
+                continue;
+        }
+        double score = weightedSums.get(skillId) / totalWeight;
 
             results.put(skillId, new CompetencyScoreDTO(
                     skillId,
@@ -143,6 +151,26 @@ public class CompetencyScoreService {
             }
         }
 
-        return new ArrayList<>(results.values());
+        // Include all predefined skills, even without evidence
+        List<CompetencyScoreDTO> allScores = new ArrayList<>();
+
+        for (Skill skill : skillRepository.findAll(Sort.by("id"))) {
+
+                if (results.containsKey(skill.getId())) {
+
+                        allScores.add(results.get(skill.getId()));
+
+                } else {
+
+                        allScores.add(new CompetencyScoreDTO(
+                                skill.getId(),
+                                skill.getName(),
+                                null,
+                                null
+                        ));
+                }
+        }
+
+        return allScores;
     }
 }
