@@ -5,6 +5,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -23,6 +24,14 @@ import upt.group5.studymatch.repository.CourseUnitSkillRepository;
 import upt.group5.studymatch.repository.SelfAssessmentRepository;
 import upt.group5.studymatch.repository.StudentRepository;
 
+import java.util.ArrayList;
+import org.springframework.data.domain.Sort;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import upt.group5.studymatch.model.CompetencyScoreSource;
+import upt.group5.studymatch.model.SelfAssessment;
+import upt.group5.studymatch.repository.SkillRepository;
+
 class CompetencyScoreServiceTest {
 
     @Mock
@@ -37,6 +46,9 @@ class CompetencyScoreServiceTest {
     @Mock
     private SelfAssessmentRepository selfAssessmentRepository;
 
+    @Mock
+    private SkillRepository skillRepository;
+
     private CompetencyScoreService service;
 
     @BeforeEach
@@ -47,9 +59,36 @@ class CompetencyScoreServiceTest {
         academicRecordRepository,
         courseUnitSkillRepository,
         studentRepository,
-        selfAssessmentRepository
+        selfAssessmentRepository,
+        skillRepository
         );
-    }
+
+        String[] skillNames = {
+                "Programming",
+                "Mathematics",
+                "Digital Systems",
+                "Electronics",
+                "Computer Architecture",
+                "Algorithms",
+                "Development Tools",
+                "Networking"
+        };
+
+        List<Skill> skills = new ArrayList<>();
+
+        for (int i = 0; i < skillNames.length; i++) {
+
+                Skill skill = mock(Skill.class);
+
+                when(skill.getId()).thenReturn((long) i + 1);
+                when(skill.getName()).thenReturn(skillNames[i]);
+
+                skills.add(skill);
+        }
+
+        when(skillRepository.findAll(Sort.by("id")))
+                .thenReturn(skills);
+        }
 
     @Test
     void shouldRejectStudentThatDoesNotExist() {
@@ -64,18 +103,26 @@ class CompetencyScoreServiceTest {
     }
 
     @Test
-    void shouldReturnEmptyListWhenStudentHasNoGrades() {
-
+    void shouldReturnEightUnknownSkillsWhenStudentHasNoEvidence() {
+        
         when(studentRepository.existsById(1L))
                 .thenReturn(true);
 
         when(academicRecordRepository.findByStudentId(1L))
                 .thenReturn(List.of());
 
+        when(selfAssessmentRepository.findByStudentId(1L))
+                .thenReturn(List.of());
+
         List<CompetencyScoreDTO> result =
                 service.calculateScores(1L);
 
-        assertTrue(result.isEmpty());
+        assertEquals(8, result.size());
+
+        for (CompetencyScoreDTO competency : result) {
+                assertNull(competency.getScore());
+                assertNull(competency.getSource());
+        }
     }
 
     @Test
@@ -108,9 +155,18 @@ class CompetencyScoreServiceTest {
         List<CompetencyScoreDTO> result =
                 service.calculateScores(1L);
 
-        assertEquals(1, result.size());
+        assertEquals(8, result.size());
         assertEquals("Programming", result.get(0).getSkillName());
         assertEquals(0.8, result.get(0).getScore(), 0.0001);
+        assertEquals(
+                CompetencyScoreSource.ACADEMIC,
+                result.get(0).getSource()
+                );
+
+        for (int i = 1; i < result.size(); i++) {
+                assertNull(result.get(i).getScore());
+                assertNull(result.get(i).getSource());
+        }
     }
 
     
@@ -151,7 +207,7 @@ class CompetencyScoreServiceTest {
         List<CompetencyScoreDTO> result =
                 service.calculateScores(1L);
 
-        assertEquals(1, result.size());
+        assertEquals(8, result.size());
         assertEquals(0.75, result.get(0).getScore(), 0.0001);
     }
 
@@ -203,10 +259,102 @@ class CompetencyScoreServiceTest {
         List<CompetencyScoreDTO> result =
                 service.calculateScores(1L);
 
-        assertEquals(1, result.size());
+        assertEquals(8, result.size());
         assertEquals("Programming", result.get(0).getSkillName());
         assertEquals(0.75625, result.get(0).getScore(), 0.0001);
     }
 
+    @Test
+    void shouldPrioritizeAcademicScoreOverSelfAssessment() {
 
+        when(studentRepository.existsById(1L))
+                .thenReturn(true);
+
+        CourseUnit courseUnit = mock(CourseUnit.class);
+        Skill skill = mock(Skill.class);
+        AcademicRecord record = mock(AcademicRecord.class);
+        CourseUnitSkill mapping = mock(CourseUnitSkill.class);
+        SelfAssessment assessment = mock(SelfAssessment.class);
+
+        when(courseUnit.getId()).thenReturn(1L);
+        when(skill.getId()).thenReturn(1L);
+        when(skill.getName()).thenReturn("Programming");
+
+        when(record.getCourseUnit()).thenReturn(courseUnit);
+        when(record.getGrade()).thenReturn(0);
+
+        when(mapping.getSkill()).thenReturn(skill);
+        when(mapping.getWeight()).thenReturn(1.0);
+
+        when(assessment.getSkill()).thenReturn(skill);
+        when(assessment.getLevel()).thenReturn(3);
+
+        when(academicRecordRepository.findByStudentId(1L))
+            .thenReturn(List.of(record));
+
+        when(courseUnitSkillRepository.findByCourseUnitId(1L))
+            .thenReturn(List.of(mapping));
+
+        when(selfAssessmentRepository.findByStudentId(1L))
+            .thenReturn(List.of(assessment));
+
+        List<CompetencyScoreDTO> result =
+            service.calculateScores(1L);
+
+        assertEquals(8, result.size());
+        assertEquals(0.0, result.get(0).getScore(), 0.0001);
+
+        assertEquals(
+            CompetencyScoreSource.ACADEMIC,
+            result.get(0).getSource()
+        );
+    }
+
+        @Test
+    void shouldUseSelfAssessmentWhenAcademicWeightIsZero() {
+
+        when(studentRepository.existsById(1L))
+                .thenReturn(true);
+
+        CourseUnit courseUnit = mock(CourseUnit.class);
+        Skill skill = mock(Skill.class);
+        AcademicRecord record = mock(AcademicRecord.class);
+        CourseUnitSkill mapping = mock(CourseUnitSkill.class);
+        SelfAssessment assessment = mock(SelfAssessment.class);
+
+        when(courseUnit.getId()).thenReturn(1L);
+        when(skill.getId()).thenReturn(1L);
+        when(skill.getName()).thenReturn("Programming");
+
+        when(record.getCourseUnit()).thenReturn(courseUnit);
+        when(record.getGrade()).thenReturn(0);
+
+        when(mapping.getSkill()).thenReturn(skill);
+        when(mapping.getWeight()).thenReturn(0.0);
+
+        when(assessment.getSkill()).thenReturn(skill);
+        when(assessment.getLevel()).thenReturn(3);
+
+        when(academicRecordRepository.findByStudentId(1L))
+            .thenReturn(List.of(record));
+
+        when(courseUnitSkillRepository.findByCourseUnitId(1L))
+            .thenReturn(List.of(mapping));
+
+        when(selfAssessmentRepository.findByStudentId(1L))
+            .thenReturn(List.of(assessment));
+
+        List<CompetencyScoreDTO> result =
+            service.calculateScores(1L);
+
+        assertEquals(8, result.size());
+        assertEquals(1.0, result.get(0).getScore(), 0.0001);
+
+        assertEquals(
+            CompetencyScoreSource.SELF_ASSESSMENT,
+            result.get(0).getSource()
+        );
+    }
 }
+
+
