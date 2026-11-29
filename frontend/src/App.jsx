@@ -1,4 +1,13 @@
-import {Route, Routes} from "react-router-dom";
+import {Navigate, Route, Routes} from "react-router-dom";
+import Login from './pages/Login'
+import { useCurrentUser } from './hooks/useCurrentUser'
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Stack
+} from '@mui/material'
 
 // importing the different pages of the app to be used in the routing
 import Layout from './components/Layout'
@@ -12,10 +21,51 @@ import NotFound from './pages/NotFound'
 
 // the main app component 
 export default function App() {
+  const { user, loading, sessionError, logout } = useCurrentUser()
+
+if (loading) {
+  return (
+    <Box sx={{
+      minHeight: '100vh',
+      display: 'grid',
+      placeItems: 'center'
+    }}>
+      <CircularProgress aria-label="Restoring session" />
+    </Box>
+  )
+}
+
+if (sessionError) {
+  return (
+    <Box sx={{
+      minHeight: '100vh',
+      display: 'grid',
+      placeItems: 'center',
+      p: 2
+    }}>
+      <Stack spacing={2}>
+        <Alert severity="error">
+          {sessionError}
+        </Alert>
+
+        <Button onClick={() => window.location.reload()}>
+          Try again
+        </Button>
+
+        <Button onClick={logout}>
+          Sign out
+        </Button>
+      </Stack>
+    </Box>
+  )
+}
   return(
     // <Routes> looks at the current URL and renders the first <Route> that matches the path.
     <Routes>
-      <Route element={<Layout />}>
+      <Route path="/login" element={<Login />} />
+      <Route element={
+        user ? <Layout /> : <Navigate to="/login" replace />
+        }>
       <Route path="/" element={<Home />} />
       <Route path="/students" element={<StudentList />} />
       <Route path="/students/new" element={<StudentForm />} />
