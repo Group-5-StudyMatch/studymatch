@@ -152,6 +152,7 @@ The paths below are **proposed API contracts for planning**. Authentication endp
 | GET | `/api/users` | ✓ | — | — | List accounts |
 | GET | `/api/users/{id}` | ✓ | — | — | Administrative account lookup |
 | PUT | `/api/users/{id}` | ✓ | — | — | Administrative management; never return password hashes |
+| PUT | `/api/users/{id}/password` | ✓ | — | — | Administrator sets a new password (minimum 8 characters); never return the password or hash |
 | DELETE | `/api/users/{id}` | ✓ | — | — | Prefer deactivation when historical records must be retained |
 | GET | `/api/students/me` | — | — | ✓ | Own profile identified through the token |
 | PATCH | `/api/students/me` | — | — | ✓ | Non-academic personal fields only |
