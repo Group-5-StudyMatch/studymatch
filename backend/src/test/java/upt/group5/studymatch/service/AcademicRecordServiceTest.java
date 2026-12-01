@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -147,5 +148,83 @@ class AcademicRecordServiceTest {
                 .save(any(AcademicRecord.class));
     }
 
+    // ---------- B4: grade boundaries (0-20) ----------
+
+    private void assertGradeAccepted(int grade) {
+
+        AcademicRecordRepository academicRecordRepository =
+                mock(AcademicRecordRepository.class);
+
+        StudentRepository studentRepository =
+                mock(StudentRepository.class);
+
+        CourseUnitRepository courseUnitRepository =
+                mock(CourseUnitRepository.class);
+
+        when(studentRepository.findById(1L))
+                .thenReturn(Optional.of(new Student()));
+
+        when(courseUnitRepository.findById(1L))
+                .thenReturn(Optional.of(new CourseUnit()));
+
+        AcademicRecordService service = new AcademicRecordService(
+                academicRecordRepository,
+                studentRepository,
+                courseUnitRepository
+        );
+
+        service.addAcademicRecord(1L, 1L, "Teste 1", grade);
+
+        verify(academicRecordRepository)
+                .save(any(AcademicRecord.class));
+    }
+
+    private void assertGradeRejected(int grade) {
+
+        AcademicRecordRepository academicRecordRepository =
+                mock(AcademicRecordRepository.class);
+
+        StudentRepository studentRepository =
+                mock(StudentRepository.class);
+
+        CourseUnitRepository courseUnitRepository =
+                mock(CourseUnitRepository.class);
+
+        AcademicRecordService service = new AcademicRecordService(
+                academicRecordRepository,
+                studentRepository,
+                courseUnitRepository
+        );
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> service.addAcademicRecord(1L, 1L, "Teste 1", grade)
+        );
+
+        assertEquals(400, exception.getStatusCode().value());
+
+        verify(academicRecordRepository, never())
+                .save(any(AcademicRecord.class));
+    }
+
+    @Test
+    void shouldAcceptGradeZero() {
+        assertGradeAccepted(0);
+    }
+
+    @Test
+    void shouldAcceptGradeTwenty() {
+        assertGradeAccepted(20);
+    }
+
+    @Test
+    void shouldRejectGradeMinusOne() {
+        assertGradeRejected(-1);
+    }
+
+    @Test
+    void shouldRejectGradeTwentyOne() {
+        assertGradeRejected(21);
+    }
 }
 
