@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import {
   Alert,
@@ -42,6 +42,7 @@ const DESCRIPTIONS = {
   Networking: 'IP addresses, network protocols and basic network configuration.',
 }
 
+const EXPECTED_SKILLS = 8
 const SKILLS_PER_STEP = 4
 const STEP_TITLES = ['Introduction', 'Skills (1 of 2)', 'Skills (2 of 2)', 'Review and submit']
 
@@ -68,12 +69,12 @@ function LoadingSkeleton() {
   )
 }
 
-function ErrorState({ message, onRetry }) {
+function ErrorState({ message, onRetry, retryDisabled = false }) {
   return (
     <Alert
       severity="error"
       action={
-        <Button color="inherit" size="small" onClick={onRetry}>
+        <Button color="inherit" size="small" onClick={onRetry} disabled={retryDisabled}>
           Retry
         </Button>
       }
@@ -131,6 +132,8 @@ export default function Onboarding() {
   const [answers, setAnswers] = useState({}) // { skillId: level }
   const [saving, setSaving] = useState(false)
   const [submitError, setSubmitError] = useState(null)
+  // a ref is updated immediately, so a fast double click cannot send two requests
+  const submitting = useRef(false)
 
   const skillList = useMemo(
     () => [...(skills.data || [])].sort((a, b) => a.id - b.id),
@@ -152,7 +155,8 @@ export default function Onboarding() {
   const choose = (skillId, level) => setAnswers((prev) => ({ ...prev, [skillId]: level }))
 
   const handleSubmit = () => {
-    if (saving) return
+    if (submitting.current) return
+    submitting.current = true
     setSaving(true)
     setSubmitError(null)
 
@@ -165,7 +169,10 @@ export default function Onboarding() {
         navigate('/me/profile')
       })
       .catch((err) => setSubmitError(submitErrorMessage(err)))
-      .finally(() => setSaving(false))
+      .finally(() => {
+        submitting.current = false
+        setSaving(false)
+      })
   }
 
   // loading and error states
@@ -198,8 +205,18 @@ export default function Onboarding() {
     )
   }
 
-  if (total === 0) {
-    return <Alert severity="info">No skills are available yet. Please try again later.</Alert>
+  // the questionnaire only makes sense with exactly the 8 predefined skills
+  const skillsValid =
+    total === EXPECTED_SKILLS &&
+    new Set(skillList.map((s) => s.id)).size === EXPECTED_SKILLS &&
+    skillList.every((s) => DESCRIPTIONS[s.name])
+  if (!skillsValid) {
+    return (
+      <ErrorState
+        message={`The questionnaire needs exactly ${EXPECTED_SKILLS} known skills, but the server returned ${total}. Please try again or contact an administrator.`}
+        onRetry={skills.reload}
+      />
+    )
   }
 
   return (
@@ -264,7 +281,7 @@ export default function Onboarding() {
               </CardContent>
             </Card>
           ))}
-          {submitError && <ErrorState message={submitError} onRetry={handleSubmit} />}
+          {submitError && <ErrorState message={submitError} onRetry={handleSubmit} retryDisabled={saving} />}
         </Stack>
       )}
 
