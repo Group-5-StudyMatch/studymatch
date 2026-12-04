@@ -108,7 +108,8 @@ public class MatchingService {
                     new MatchingGroupResult(
                             groupNumber,
                             memberIds,
-                            score
+                            score,
+                            GroupExplanationCalculator.explain(group, strategy)
                     )
             );
 

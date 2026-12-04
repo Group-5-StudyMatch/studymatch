@@ -82,6 +82,9 @@ class StudentCompetencyVectorServiceTest {
                 vector.getScores()
         );
 
+        assertNull(vector.getDocumentedScore(1));
+        assertEquals(0.8, vector.getDocumentedScore(0), 0.0001);
+
         // unknown scores must remain unchanged in the original data
         assertNull(competencies.get(1).getScore());
         assertNull(competencies.get(3).getScore());
@@ -153,6 +156,7 @@ class StudentCompetencyVectorServiceTest {
                 service.buildVector(1L);
 
         assertEquals(0.0, vector.getScore(0), 0.0001);
+        assertEquals(0.0, vector.getDocumentedScore(0), 0.0001);
         assertEquals(0.8, vector.getScore(1), 0.0001);
     }
 

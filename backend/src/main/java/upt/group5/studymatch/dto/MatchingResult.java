@@ -39,6 +39,15 @@ public class MatchingResult {
         return excludedStudentIds;
     }
 
+    public record Exclusion(Long studentId, String reason) {}
+
+    public List<Exclusion> getExclusions() {
+        return excludedStudentIds.stream()
+                .map(id -> new Exclusion(id,
+                        "No academic grades and no completed onboarding questionnaire."))
+                .toList();
+    }
+
     public double getOverallScore() {
         return overallScore;
     }

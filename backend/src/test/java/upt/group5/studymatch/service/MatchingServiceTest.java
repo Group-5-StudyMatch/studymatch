@@ -83,6 +83,9 @@ class MatchingServiceTest {
 
             assertEquals(4, group.getStudentIds().size());
             assertEquals(0.9, group.getScore(), DELTA);
+            assertEquals(group.getScore(), group.getExplanation().coverageScore(), DELTA);
+            assertEquals(8, group.getExplanation().competencies().size());
+            assertTrue(group.getExplanation().weakCompetencies().isEmpty());
         }
     }
 
@@ -118,6 +121,11 @@ class MatchingServiceTest {
 
         // identical profiles must produce maximum similarity
         assertEquals(1.0, result.getOverallScore(), DELTA);
+        for (MatchingGroupResult group : result.getGroups()) {
+            assertEquals(group.getScore(), group.getExplanation().similarityScore(), DELTA);
+            assertEquals(0.6, group.getExplanation().coverageScore(), DELTA);
+            assertEquals(4, group.getExplanation().weakCompetencies().size());
+        }
     }
 
     // verify that ineligible students are excluded and identified
@@ -152,6 +160,11 @@ class MatchingServiceTest {
                 List.of(9L, 10L),
                 result.getExcludedStudentIds()
         );
+
+        assertEquals(List.of(9L, 10L), result.getExclusions().stream()
+                .map(MatchingResult.Exclusion::studentId).toList());
+        assertTrue(result.getExclusions().stream().allMatch(exclusion ->
+                exclusion.reason().contains("no completed onboarding")));
 
         // collect all students assigned to the generated groups
         List<Long> assignedIds = result.getGroups().stream()

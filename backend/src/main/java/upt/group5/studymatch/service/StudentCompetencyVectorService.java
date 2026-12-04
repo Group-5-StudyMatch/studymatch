@@ -31,6 +31,11 @@ public class StudentCompetencyVectorService {
                 .toList();
 
         // build the vector used by the matching algorithm
-        return new StudentCompetencyVector(studentId, scores);
+        List<StudentCompetencyVector.SkillIdentity> skills = competencies.stream()
+                .map(competency -> new StudentCompetencyVector.SkillIdentity(
+                        competency.getSkillId(), competency.getSkillName()))
+                .toList();
+
+        return new StudentCompetencyVector(studentId, scores, skills);
     }
 }
