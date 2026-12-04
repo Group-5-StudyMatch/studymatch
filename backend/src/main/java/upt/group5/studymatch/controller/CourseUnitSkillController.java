@@ -1,5 +1,7 @@
 package upt.group5.studymatch.controller;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,7 +28,7 @@ public class CourseUnitSkillController {
     @PostMapping
     public ResponseEntity<CourseUnitSkillResponseDTO> addSkill(
             @PathVariable Long courseUnitId,
-            @RequestBody CourseUnitSkillRequestDTO request) {
+            @Valid @RequestBody CourseUnitSkillRequestDTO request) {
 
         CourseUnitSkill association =
                 courseUnitSkillService.addSkillToCourseUnit(

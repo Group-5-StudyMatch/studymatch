@@ -1,9 +1,23 @@
 package upt.group5.studymatch.dto;
 
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
+
 public class AcademicRecordRequestDTO {
 
+    @NotNull
+    @Positive
     private Long courseUnitId;
+    @NotBlank
+    @Size(max = 255)
     private String assessmentName;
+    @NotNull
+    @Min(0)
+    @Max(20)
     private Integer grade;
 
     public AcademicRecordRequestDTO() {

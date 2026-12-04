@@ -1,5 +1,9 @@
 package upt.group5.studymatch.controller;
 
+import jakarta.validation.Valid;
+import upt.group5.studymatch.dto.CourseRequestDTO;
+import upt.group5.studymatch.dto.CourseResponseDTO;
+
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -24,23 +28,18 @@ public class CourseController {
     }
 
     @PostMapping
-    public ResponseEntity<Course> createCourse(@RequestBody Course course) {
+    public ResponseEntity<CourseResponseDTO> createCourse(
+            @Valid @RequestBody CourseRequestDTO request) {
 
-        if (course == null || course.getName() == null
-                || course.getName().isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        course.setId(null);
-
-        Course savedCourse = courseRepository.save(course);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(savedCourse);
+        Course savedCourse = courseRepository.save(new Course(request.name()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDTO(savedCourse));
     }
 
     @GetMapping
-    public List<Course> getAllCourses() {
-        return courseRepository.findAll();
+    public List<CourseResponseDTO> getAllCourses() {
+        return courseRepository.findAll().stream().map(this::toDTO).toList();
+    }
+    private CourseResponseDTO toDTO(Course course) {
+        return new CourseResponseDTO(course.getId(), course.getName());
     }
 }
-
