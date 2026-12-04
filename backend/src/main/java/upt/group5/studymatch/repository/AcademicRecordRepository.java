@@ -17,5 +17,3 @@ public interface AcademicRecordRepository
 
     List<AcademicRecord> findByStudentId(Long studentId);
 }
-
-
