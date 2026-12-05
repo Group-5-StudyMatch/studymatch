@@ -17,6 +17,7 @@ import StudentForm from './pages/StudentForm'
 import AcademicHistory from './pages/AcademicHistory'
 import StudentProfile from './pages/StudentProfile'
 import Onboarding from './pages/Onboarding'
+import Portfolio from './pages/Portfolio'
 import NotFound from './pages/NotFound'
 import RequireRole from './components/RequireRole'
 import RequireOnboarding from './components/RequireOnboarding'
@@ -106,6 +107,24 @@ if (sessionError) {
         {/* outside the check, otherwise onboarding would redirect to itself */}
         <Route path="/me/onboarding" element={<Onboarding />} />
       </Route>
+
+            {/* Portfolio: staff can open any student, a student only their own (others get 403) */}
+      <Route
+        path="/students/:id/portfolio"
+        element={
+          <RequireRole roles={['ADMIN', 'TEACHER', 'STUDENT']} ownStudent>
+            <Portfolio />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/me/portfolio"
+        element={
+          <RequireRole roles={['STUDENT']}>
+            <Portfolio />
+          </RequireRole>
+        }
+      />
 
       {/* Preserve the previous onboarding URL for its owner */}
       <Route

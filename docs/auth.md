@@ -90,7 +90,7 @@ After initial setup, authenticated administrators manage all other accounts.
 
 Students may read their own records and update only non-academic personal fields, such as preferences and goals. They may not change their role, `studentId`, grades, academic records, or competencies calculated from grades.
 
-With security enabled, A3 restricts `PUT /api/students/{id}` to administrators and the student who owns the record. Administrators may update the institutional number, name and email. Students may update only their own name through `StudentPersonalUpdateDTO`; any additional request field is rejected with HTTP 403. The name-only restriction is subject to team confirmation. Goals and preferences remain planned features.
+With security enabled, A3 restricts `PUT /api/students/{id}` to administrators and the student who owns the record. Administrators may update the institutional number, name and email. Students may update only their own name through `StudentPersonalUpdateDTO`; any additional request field is rejected with HTTP 403. The name-only restriction is subject to team confirmation.Goals can be created, listed and deleted; preferences remain planned features.
 
 ## 8.2 Shared Profiles
 
@@ -106,13 +106,15 @@ Goals are **private by default**. Students may create, edit, and delete their ow
 
 Students may edit their own preferences, but preferences are not automatically visible to peers. Sharing preferences would require a separate decision identifying which fields may be disclosed.
 
+Only creating, listing and deleting goals is implemented. Editing goals and sharing them with peers remain planned.
+
 ## 8.4 Active Group Definition
 
 For authorization purposes, a shared group must belong to a formation that the application recognizes as active. The data model and formation lifecycle must define this state consistently. The access check must use current group membership rather than a cached or historical association.
 
 # 9. Permission Matrix — Existing Endpoints
 
-The following **17 HTTP endpoints** were identified in the current StudyMatch controllers. The table describes the authorization policy implemented in A3 when `app.security.enabled=true`.
+The following **20 HTTP endpoints** were identified in the current StudyMatch controllers. The table describes the authorization policy implemented in A3 when `app.security.enabled=true`.
 
 **Legend:** ✓ = allowed; — = denied; **Own** = only when the requested student ID matches the authenticated account's `studentId`; **Limited** = only approved non-academic fields; **Public** = no login required, provided no sensitive data is exposed.
 
@@ -126,6 +128,9 @@ The following **17 HTTP endpoints** were identified in the current StudyMatch co
 | GET | `/api/students/{studentId}/academic-records` | ✓ | ✓ | Own | Teacher access is limited to authorized educational purposes |
 | GET | `/api/students/{studentId}/competencies` | ✓ | ✓ | Own | Peers' shared competencies must be served through a restricted shared-profile response |
 | POST | `/api/students/{studentId}/onboarding` | — | — | Own | A student may submit only their own onboarding questionnaire |
+| GET | `/api/students/{studentId}/goals` | ✓ | ✓ | Own | Lists the student's development goals; empty list when there are none (S5) |
+| POST | `/api/students/{studentId}/goals` | — | — | Own | Only the owning student creates a goal; teachers and administrators cannot (S5) |
+| DELETE | `/api/students/{studentId}/goals/{goalId}` | — | — | Own | Only the owning student deletes a goal; a goal of another student returns 404 (S5) |
 | POST | `/api/courses` | ✓ | — | — | Course administration |
 | GET | `/api/courses` | ✓ | ✓ | — | Educational reading; student access requires a separate decision |
 | POST | `/api/course-units` | ✓ | — | — | Course-unit administration |
@@ -152,6 +157,7 @@ The paths below are **proposed API contracts for planning**. Authentication endp
 | GET | `/api/users` | ✓ | — | — | List accounts |
 | GET | `/api/users/{id}` | ✓ | — | — | Administrative account lookup |
 | PUT | `/api/users/{id}` | ✓ | — | — | Administrative management; never return password hashes |
+| PUT | `/api/users/{id}/password` | ✓ | — | — | Administrator sets a new password (minimum 8 characters); never return the password or hash |
 | DELETE | `/api/users/{id}` | ✓ | — | — | Prefer deactivation when historical records must be retained |
 | GET | `/api/students/me` | — | — | ✓ | Own profile identified through the token |
 | PATCH | `/api/students/me` | — | — | ✓ | Non-academic personal fields only |
@@ -159,10 +165,7 @@ The paths below are **proposed API contracts for planning**. Authentication endp
 | GET | `/api/students/me/portfolio` | — | — | ✓ | Own portfolio |
 | GET | `/api/students/{id}/public-portfolio` | ✓ | ✓ | Group | Shared content only; require a common active group for students |
 | GET | `/api/students/me/portfolio/export` | — | — | ✓ | Export only the authenticated student's portfolio |
-| GET | `/api/students/me/goals` | — | — | ✓ | All own goals, including private goals |
-| POST | `/api/students/me/goals` | — | — | ✓ | Create an own goal, private by default |
-| PATCH | `/api/students/me/goals/{goalId}` | — | — | ✓ | Update own goal content or visibility |
-| DELETE | `/api/students/me/goals/{goalId}` | — | — | ✓ | Delete an own goal only |
+| PATCH | `/api/students/{studentId}/goals/{goalId}` | — | — | ✓ | Planned: update own goal content or visibility |
 | GET | `/api/students/me/preferences` | — | — | ✓ | Read own preferences |
 | PATCH | `/api/students/me/preferences` | — | — | ✓ | Update own preferences |
 | GET | `/api/students/{id}/shared-goals` | ✓ | ✓ | Group | Students may read only shared goals of a peer in a common active group |
