@@ -24,7 +24,7 @@ const NAV_ITEMS = [
   { label: 'My profile', to: '/me/profile', icon: PersonIcon, roles: ['STUDENT'], ready: true },
   { label: 'My history', to: '/me/history', icon: HistoryIcon, roles: ['STUDENT'], ready: true },
   { label: 'My goals', to: '/me/goals', icon: FlagIcon, roles: ['STUDENT'], ready: false },
-  { label: 'My portfolio', to: '/me/portfolio', icon: DescriptionIcon, roles: ['STUDENT'], ready: false },
+  { label: 'My portfolio', to: '/me/portfolio', icon: DescriptionIcon, roles: ['STUDENT'], ready: true },
 ]
 
 export function navItemsFor(role) {
