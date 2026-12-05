@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useFetch } from '../hooks/useFetch'
 import { getStudent } from '../api/studentApi'
 import { getSkills, submitOnboarding } from '../api/onboardingApi'
-import Status from '../components/Status'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
+import ErrorState from '../components/ui/ErrorState'
+import PageSkeleton from '../components/ui/PageSkeleton'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 
 // the backend accepts 0 to 3; these labels are a proposal for the team
@@ -38,7 +40,7 @@ function errorMessage(err) {
 
 export default function Onboarding() {
   const { user } = useCurrentUser()
-  const id  = String(user.studentId)
+  const id = String(user.studentId)
   const navigate = useNavigate()
 
   const student = useFetch(() => getStudent(id), [id])
@@ -47,6 +49,7 @@ export default function Onboarding() {
   const [answers, setAnswers] = useState({}) // { skillId: level }
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [confirming, setConfirming] = useState(false)
 
   const choose = (skillId, level) => setAnswers({ ...answers, [skillId]: level })
 
@@ -60,6 +63,13 @@ export default function Onboarding() {
       return
     }
 
+    // ask for confirmation first: the questionnaire can be submitted only once
+    setConfirming(true)
+  }
+
+  // the student confirmed: send the answers
+  const submit = () => {
+    setConfirming(false)
     setSaving(true)
     submitOnboarding(
       id,
@@ -79,15 +89,25 @@ export default function Onboarding() {
         for each skill.
       </p>
 
-        <p>
+      <p>
         For each skill, choose the level that best describes you:
         {' '}<strong>0</strong> no experience, <strong>1</strong> basic familiarity,
         {' '}<strong>2</strong> some practical experience, <strong>3</strong> extensive
         practical experience.
       </p>
 
-      <Status loading={student.loading || skills.loading} error={student.error || skills.error} />
-
+      {(student.loading || skills.loading) && (
+        <PageSkeleton label="Loading questionnaire" />
+      )}
+      {(student.error || skills.error) && (
+        <ErrorState
+          message={student.error || skills.error}
+          onRetry={() => {
+            student.reload()
+            skills.reload()
+          }}
+        />
+      )}
       {skills.data && skills.data.length > 0 && (
         <form onSubmit={handleSubmit} style={{ maxWidth: 560 }}>
           {skills.data.map((s) => (
@@ -112,12 +132,21 @@ export default function Onboarding() {
             </fieldset>
           ))}
 
-          <Status error={error} />
+          {error && <ErrorState message={error} />}
           <button type="submit" disabled={saving}>
             {saving ? 'Saving...' : 'Submit self-assessment'}
           </button>
         </form>
       )}
+
+      <ConfirmDialog
+        open={confirming}
+        title="Submit your self-assessment?"
+        message="You can submit the questionnaire only once. Once you have grades, they replace your self-assessment for each skill."
+        confirmLabel="Submit"
+        onConfirm={submit}
+        onCancel={() => setConfirming(false)}
+      />
     </>
   )
 }
