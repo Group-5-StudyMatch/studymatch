@@ -18,6 +18,7 @@ import AcademicHistory from './pages/AcademicHistory'
 import StudentProfile from './pages/StudentProfile'
 import Onboarding from './pages/Onboarding'
 import Portfolio from './pages/Portfolio'
+import UserManagement from './pages/UserManagement'
 import NotFound from './pages/NotFound'
 import RequireRole from './components/RequireRole'
 import Forbidden from './pages/Forbidden'
@@ -91,6 +92,7 @@ if (sessionError) {
 
       {/* Administrator-only routes */}
       <Route element={<RequireRole roles={['ADMIN']} />}>
+        <Route path="/admin/users" element={<UserManagement />} />
         <Route path="/students/new" element={<StudentForm />} />
         <Route path="/students/:id/edit" element={<StudentForm />} />
       </Route>
