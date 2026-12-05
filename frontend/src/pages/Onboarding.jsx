@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { Link as RouterLink, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import {
   Alert,
   Box,
@@ -10,7 +10,6 @@ import {
   FormControlLabel,
   FormLabel,
   LinearProgress,
-  Link,
   Radio,
   RadioGroup,
   Skeleton,
@@ -194,15 +193,9 @@ export default function Onboarding() {
   // the student already has competency data: the form is not needed
   const hasCompetencyData =
     Array.isArray(competencies.data) && competencies.data.some((c) => c.score != null)
-  if (hasCompetencyData) {
-    return (
-      <Alert severity="info">
-        The questionnaire is already completed or not needed.{' '}
-        <Link component={RouterLink} to="/me/profile">
-          Go to my profile
-        </Link>
-      </Alert>
-    )
+   if (hasCompetencyData) {
+    // onboarding is only asked once: send the student to their profile
+    return <Navigate to="/me/profile" replace />
   }
 
   // the questionnaire only makes sense with exactly the 8 predefined skills
