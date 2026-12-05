@@ -3,13 +3,14 @@ package upt.group5.studymatch.exception;
 import java.util.Map;
 import java.util.TreeMap;
 
-import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.validation.ConstraintViolationException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -50,5 +51,18 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(ex.getStatusCode()).body(Map.of(
                 "status", ex.getStatusCode().value(),
                 "message", ex.getReason() == null ? "Request failed" : ex.getReason()));
+    }
+
+    // handles invalid group configurations and returns excluded students
+    @ExceptionHandler(InvalidGroupConfigurationException.class)
+    public ResponseEntity<Map<String, Object>> invalidGroupConfiguration(
+            InvalidGroupConfigurationException ex) {
+
+        return ResponseEntity.badRequest().body(Map.of(
+                "status", 400,
+                "message", ex.getMessage(),
+                "eligibleStudentCount", ex.getNumberOfStudents(),
+                "excludedStudentIds", ex.getExcludedStudentIds()
+        ));
     }
 }

@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import upt.group5.studymatch.dto.MatchingGroupResult;
 import upt.group5.studymatch.dto.MatchingResult;
+import upt.group5.studymatch.exception.InvalidGroupConfigurationException;
 import upt.group5.studymatch.model.FormationStrategy;
 import upt.group5.studymatch.model.StudentCompetencyVector;
 import upt.group5.studymatch.repository.StudentRepository;
@@ -74,12 +75,16 @@ public class MatchingService {
             }
         }
 
-        // generate groups using the selected matching strategy
-        List<List<StudentCompetencyVector>> generatedGroups =
-                MatchingAlgorithm.generateGroups(
-                        eligibleStudents,
-                        strategy
-                );
+        List<List<StudentCompetencyVector>> generatedGroups;
+
+        try {
+        generatedGroups = MatchingAlgorithm.generateGroups(
+                eligibleStudents, strategy);
+        } catch (InvalidGroupConfigurationException exception) {
+        throw new InvalidGroupConfigurationException(
+                exception.getNumberOfStudents(),
+                excludedStudentIds);
+        }
 
         List<MatchingGroupResult> groupResults =
                 new ArrayList<>();
