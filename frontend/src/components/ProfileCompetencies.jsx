@@ -1,13 +1,14 @@
 import { Alert, Box, Divider, LinearProgress, Paper, Stack, Typography } from '@mui/material'
 import CompetencyMap from './CompetencyMap'
+import StatusChip from './ui/StatusChip'
 
 const pct = (score) => `${Math.round(score * 100)}%`
 
 function evidence(skill) {
-  if (skill.score === null) return { label: 'No evidence', color: 'divider' }
-  if (skill.source === 'ACADEMIC') return { label: 'Academic records', color: 'primary.main' }
-  if (skill.source === 'SELF_ASSESSMENT') return { label: 'Self-assessment', color: '#64748B' }
-  return { label: 'Source not recorded', color: '#64748B' }
+  if (skill.score === null) return { label: 'No evidence', color: 'divider', chip: 'warning' }
+  if (skill.source === 'ACADEMIC') return { label: 'Academic records', color: 'primary.main', chip: 'academic' }
+  if (skill.source === 'SELF_ASSESSMENT') return { label: 'Self-assessment', color: '#64748B', chip: 'coldStart' }
+  return { label: 'Source not recorded', color: '#64748B', chip: 'warning' }
 }
 
 function RecordRow({ skill }) {
@@ -23,9 +24,9 @@ function RecordRow({ skill }) {
         <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
           {skill.skillName}
         </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.35, fontSize: '0.78rem' }}>
-          {source.label}
-        </Typography>
+        <Box sx={{ mt: 0.5 }}>
+          <StatusChip variant={source.chip} label={source.label} />
+        </Box>
       </Box>
       <Box>
         <Typography variant="body2"
@@ -35,8 +36,10 @@ function RecordRow({ skill }) {
         {known ? (
           <LinearProgress variant="determinate" value={skill.score * 100}
             aria-label={`${skill.skillName}: ${pct(skill.score)}`}
-            sx={{ height: 5, borderRadius: 0, bgcolor: 'action.hover',
-              '& .MuiLinearProgress-bar': { bgcolor: source.color, borderRadius: 0, transition: 'none' } }} />
+            sx={{
+              height: 5, borderRadius: 0, bgcolor: 'action.hover',
+              '& .MuiLinearProgress-bar': { bgcolor: source.color, borderRadius: 0, transition: 'none' }
+            }} />
         ) : (
           <Box aria-hidden="true" sx={{ height: 5, border: '1px dashed', borderColor: 'divider' }} />
         )}
@@ -85,9 +88,11 @@ export default function ProfileCompetencies({ competencies }) {
         </Stack>
         <Box aria-hidden="true" sx={{ display: 'flex', gap: 0.5, my: 2 }}>
           {skills.map((skill) => (
-            <Box key={skill.skillId} sx={{ flex: 1, height: 6,
+            <Box key={skill.skillId} sx={{
+              flex: 1, height: 6,
               bgcolor: skill.score === null ? 'transparent' : evidence(skill).color,
-              border: skill.score === null ? '1px dashed' : 0, borderColor: 'divider' }} />
+              border: skill.score === null ? '1px dashed' : 0, borderColor: 'divider'
+            }} />
           ))}
         </Box>
         <Stack direction="row" useFlexGap spacing={2} sx={{ flexWrap: 'wrap' }}>
@@ -123,9 +128,11 @@ export default function ProfileCompetencies({ competencies }) {
               No scores are available yet. The map will develop as evidence is added.
             </Typography>}
           </Box>
-          <Box sx={{ px: { xs: 2, sm: 3 }, pt: 2, pb: 1, minWidth: 0,
+          <Box sx={{
+            px: { xs: 2, sm: 3 }, pt: 2, pb: 1, minWidth: 0,
             borderTop: { xs: '1px solid', lg: 'none' }, borderLeft: { xs: 'none', lg: '1px solid' },
-            borderColor: 'divider' }}>
+            borderColor: 'divider'
+          }}>
             <Typography variant="subtitle2" component="h4" sx={{ color: 'primary.dark', fontWeight: 600, mb: 0.5 }}>
               Competency record
             </Typography>

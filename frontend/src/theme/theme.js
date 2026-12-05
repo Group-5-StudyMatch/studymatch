@@ -107,10 +107,14 @@ const theme = createTheme({
       },
     },
 
-    MuiOutlinedInput: {
+        MuiOutlinedInput: {
       styleOverrides: {
         root: {
           borderRadius: 8,
+        },
+        // index.css gives every fieldset a background; without this it covers the typed text
+        notchedOutline: {
+          background: 'transparent',
         },
       },
     },

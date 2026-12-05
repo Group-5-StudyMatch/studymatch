@@ -1,25 +1,40 @@
-import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useFetch } from '../hooks/useFetch'
 import { getStudents } from '../api/studentApi'
-import Status from '../components/Status'
-import { filterStudents } from '../utils/studentFilters'
+import DataTable from '../components/ui/DataTable'
+import ErrorState from '../components/ui/ErrorState'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 
 export default function StudentList() {
-  const { data, loading, error } = useFetch(getStudents)
-
-  // Text typed in the search bar
-  const [query, setQuery] = useState('')
-
-  // Recompute the visible list only when the data or the query changes
-  const visibleStudents = useMemo(
-    () => (data ? filterStudents(data, query) : []),
-    [data, query]
-  )
+  const { data, loading, error, reload } = useFetch(getStudents)
 
   const { user } = useCurrentUser()
   const isAdmin = user.role === 'ADMIN'
+
+  // columns of the students table
+  const columns = [
+    { field: 'institutionalNumber', header: 'Number' },
+    { field: 'name', header: 'Name' },
+    { field: 'email', header: 'Email' },
+    {
+      field: 'actions',
+      header: 'Actions',
+      render: (s) => (
+        <>
+          {isAdmin && (
+            <>
+              <Link to={`/students/${s.id}/edit`}>edit</Link>
+              {' | '}
+            </>
+          )}
+
+          <Link to={`/students/${s.id}/history`}>history</Link>
+          {' | '}
+          <Link to={`/students/${s.id}/profile`}>profile</Link>
+        </>
+      ),
+    },
+  ]
 
   return (
     <>
@@ -27,64 +42,20 @@ export default function StudentList() {
       {isAdmin && (
         <p><Link to="/students/new">+ New student</Link></p>
       )}
-      <Status loading={loading} error={error} />
-      {data && data.length === 0 && <p>No students yet.</p>}
-      {data && data.length > 0 && (
 
-<>
-  <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-    <input
-      type="search"
-      placeholder="Search by name or institutional number"
-      value={query}
-      onChange={(e) => setQuery(e.target.value)}
-      aria-label="Search students"
-      style={{ flex: 1 }}
-    />
-    {query && (
-      <button type="button" onClick={() => setQuery('')}>
-        Clear
-      </button>
-    )}
-  </div>
-
-  {visibleStudents.length === 0 ? (
-    <p>No students match your search.</p>
-  ) : (
-    <table style={{ width: '100%', textAlign: 'left' }}>
-      <thead>
-        <tr>
-          <th>Number</th>
-          <th>Name</th>
-          <th>Email</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {visibleStudents.map((s) => (
-          <tr key={s.id}>
-            <td>{s.institutionalNumber}</td>
-            <td>{s.name}</td>
-            <td>{s.email}</td>
-            <td>
-              {isAdmin && (
-                <>
-                  <Link to={`/students/${s.id}/edit`}>edit</Link>
-                  {' | '}
-                </>
-              )}
-
-              <Link to={`/students/${s.id}/history`}>history</Link>
-              {' | '}
-              <Link to={`/students/${s.id}/profile`}>profile</Link>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )}
-</>
-
+      {error ? (
+        <ErrorState message={error} onRetry={reload} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={data ?? []}
+          loading={loading || data === null}
+          emptyMessage="No students yet."
+          search
+          searchLabel="Search by name or institutional number"
+          searchFields={['name', 'institutionalNumber']}
+          ariaLabel="Students"
+        />
       )}
     </>
   )
