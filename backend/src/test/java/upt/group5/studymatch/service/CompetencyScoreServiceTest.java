@@ -355,6 +355,85 @@ class CompetencyScoreServiceTest {
             result.get(0).getSource()
         );
     }
+    // ---------- B4: transitions between evidence types ----------
+
+    @Test
+    void shouldUseAcademicScoreWhenSkillHasBothGradeAndSelfAssessment() {
+
+        when(studentRepository.existsById(1L))
+                .thenReturn(true);
+
+        CourseUnit courseUnit = mock(CourseUnit.class);
+        Skill skill = mock(Skill.class);
+        AcademicRecord record = mock(AcademicRecord.class);
+        CourseUnitSkill mapping = mock(CourseUnitSkill.class);
+        SelfAssessment assessment = mock(SelfAssessment.class);
+
+        when(courseUnit.getId()).thenReturn(1L);
+        when(skill.getId()).thenReturn(1L);
+        when(skill.getName()).thenReturn("Programming");
+
+        when(record.getCourseUnit()).thenReturn(courseUnit);
+        when(record.getGrade()).thenReturn(16);
+
+        when(mapping.getSkill()).thenReturn(skill);
+        when(mapping.getWeight()).thenReturn(0.9);
+
+        // self-assessment level 3 would give 1.0 if it were used
+        when(assessment.getSkill()).thenReturn(skill);
+        when(assessment.getLevel()).thenReturn(3);
+
+        when(academicRecordRepository.findByStudentId(1L))
+                .thenReturn(List.of(record));
+
+        when(courseUnitSkillRepository.findByCourseUnitId(1L))
+                .thenReturn(List.of(mapping));
+
+        when(selfAssessmentRepository.findByStudentId(1L))
+                .thenReturn(List.of(assessment));
+
+        List<CompetencyScoreDTO> result =
+                service.calculateScores(1L);
+
+        // grade 16 / 20 = 0.8, not 3 / 3 = 1.0
+        assertEquals(0.8, result.get(0).getScore(), 0.0001);
+        assertEquals(
+                CompetencyScoreSource.ACADEMIC,
+                result.get(0).getSource()
+        );
+    }
+
+    @Test
+    void shouldUseSelfAssessmentLevelDividedByThreeWhenSkillHasNoGrade() {
+
+        when(studentRepository.existsById(1L))
+                .thenReturn(true);
+
+        Skill skill = mock(Skill.class);
+        SelfAssessment assessment = mock(SelfAssessment.class);
+
+        when(skill.getId()).thenReturn(1L);
+        when(skill.getName()).thenReturn("Programming");
+
+        when(assessment.getSkill()).thenReturn(skill);
+        when(assessment.getLevel()).thenReturn(2);
+
+        when(academicRecordRepository.findByStudentId(1L))
+                .thenReturn(List.of());
+
+        when(selfAssessmentRepository.findByStudentId(1L))
+                .thenReturn(List.of(assessment));
+
+        List<CompetencyScoreDTO> result =
+                service.calculateScores(1L);
+
+        // level 2 / 3 = 0.6667
+        assertEquals(2.0 / 3.0, result.get(0).getScore(), 0.0001);
+        assertEquals(
+                CompetencyScoreSource.SELF_ASSESSMENT,
+                result.get(0).getSource()
+        );
+    }
 }
 
 

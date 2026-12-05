@@ -12,8 +12,15 @@ import {
   getCourseUnits,
 } from '../api/academicApi'
 
-// our reusable loading/error component
-import Status from '../components/Status'
+// MUI menu item for the course unit dropdown
+import { MenuItem } from '@mui/material'
+
+// shared UI kit: loading, empty and error states, table and form field
+import DataTable from '../components/ui/DataTable'
+import EmptyState from '../components/ui/EmptyState'
+import ErrorState from '../components/ui/ErrorState'
+import FormField from '../components/ui/FormField'
+import PageSkeleton from '../components/ui/PageSkeleton'
 
 // grab the current user so we can check if they are a student or an admin
 import { useCurrentUser } from '../hooks/useCurrentUser'
@@ -22,7 +29,7 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 const EMPTY = { courseUnitId: '', assessmentName: '', grade: '' }
 
 // helper to translate backend errors(400/404/409) into human readable text
-function saveErrorMessage(err){
+function saveErrorMessage(err) {
   const status = err.response?.status
   if (status === 409) return 'This student already has a grade for that assessment in that course unit.'
   if (status === 400) return 'Invalid data: the grade must be a whole number from 0 to 20'
@@ -74,8 +81,8 @@ export default function AcademicHistory() {
   // validates the data before sending it to the backend.
   const validate = () => {
     const errors = {}
-    if(!form.courseUnitId) errors.courseUnitId = 'Choose a course unit'
-    if(!form.assessmentName.trim()) errors.assessmentName = 'Required'
+    if (!form.courseUnitId) errors.courseUnitId = 'Choose a course unit'
+    if (!form.assessmentName.trim()) errors.assessmentName = 'Required'
 
     // convert the grade string into a number for math checks
     const grade = Number(form.grade)
@@ -107,21 +114,30 @@ export default function AcademicHistory() {
       assessmentName: form.assessmentName.trim(),
       grade: Number(form.grade),
     })
-    .then(() => {
-      setForm({ ...EMPTY, courseUnitId: form.courseUnitId })
+      .then(() => {
+        setForm({ ...EMPTY, courseUnitId: form.courseUnitId })
 
-      // refresh the grades table   
-      records.reload()
-    })
-    // catch any backend errors
-    .catch((err) => setSaveError(saveErrorMessage(err)))
-    .finally(() => setSaving(false))
+        // refresh the grades table   
+        records.reload()
+      })
+      // catch any backend errors
+      .catch((err) => setSaveError(saveErrorMessage(err)))
+      .finally(() => setSaving(false))
   }
 
-  // helper method to display red error messages under a specific input box   
-  const errorText = (name) =>
-    fieldErrors[name] && <small style={{ color: 'crimson' }}>{fieldErrors[name]}</small>
-
+  // columns of the grades table
+  const gradeColumns = [
+    {
+      field: 'courseUnit',
+      header: 'Course unit',
+      render: (r) =>
+        r.courseUnitName ??
+        unitsById[r.courseUnitId]?.name ??
+        'Course unit unavailable',
+    },
+    { field: 'assessmentName', header: 'Assessment' },
+    { field: 'grade', header: 'Grade' },
+  ]
   return (
     <>
 
@@ -130,120 +146,89 @@ export default function AcademicHistory() {
           {isStudent ? 'Back to my profile' : 'Back to students'}
         </Link>
       </p>
-      
+
 
       <h1>Academic history{student.data ? `: ${student.data.name}` : ''}</h1>
-      <Status loading={student.loading} error={student.error} />
+      {student.loading && <PageSkeleton rows={1} label="Loading student" />}
+      {student.error && <ErrorState message={student.error} onRetry={student.reload} />}
 
 
       <h2>Grades</h2>
-      <Status loading={records.loading} error={records.error} />
-      
-
-      {records.data && records.data.length === 0 && <p>No academic records yet.</p>}
-      
-
-      {records.data && records.data.length > 0 && (
-        <table style={{ width: '100%', textAlign: 'left' }}>
-          <thead>
-            <tr><th>Course unit</th><th>Assessment</th><th>Grade</th></tr>
-          </thead>
-          <tbody>
-
-            {records.data.map((r) => (
-              <tr key={r.id}>
-
-                <td>
-                  {r.courseUnitName ??
-                    unitsById[r.courseUnitId]?.name ??
-                    'Course unit unavailable'}
-                </td>
-                <td>{r.assessmentName}</td>
-                <td>{r.grade}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {records.error ? (
+        <ErrorState message={records.error} onRetry={records.reload} />
+      ) : (
+        <DataTable
+          columns={gradeColumns}
+          rows={records.data ?? []}
+          loading={records.loading || records.data === null}
+          emptyMessage="No academic records yet."
+          ariaLabel="Grades"
+        />
       )}
 
       {canAddGrades && (
-      <>
-      <h2>Add a grade</h2>
-      <Status loading={units.loading} error={units.error} />
-      
+        <>
+          <h2>Add a grade</h2>
+          {units.loading && <PageSkeleton rows={2} label="Loading course units" />}
+          {units.error && <ErrorState message={units.error} onRetry={units.reload} />}
 
-      {units.data && units.data.length === 0 && (
-        <p>No course units exist yet. Create them in the backend first.</p>
+
+          {units.data && units.data.length === 0 && (
+            <EmptyState message="No course units exist yet. Create them in the backend first." />
+          )}
+
+
+          {units.data && units.data.length > 0 && (
+            <form onSubmit={handleSubmit} noValidate style={{ maxWidth: 420 }}>
+
+              <FormField
+                select
+                name="courseUnitId"
+                label="Course unit"
+                value={form.courseUnitId}
+                onChange={handleChange}
+                error={fieldErrors.courseUnitId}
+              >
+                {units.data.map((u) => (
+                  <MenuItem key={u.id} value={u.id}>
+                    {u.name}{u.course ? ` (${u.course.name})` : ''}
+                  </MenuItem>
+                ))}
+              </FormField>
+
+
+              <FormField
+                name="assessmentName"
+                label="Assessment name"
+                value={form.assessmentName}
+                onChange={handleChange}
+                placeholder="e.g. Teste 1"
+                error={fieldErrors.assessmentName}
+              />
+
+
+              <FormField
+                name="grade"
+                label="Grade (0 to 20)"
+                type="number"
+                slotProps={{ htmlInput: { min: 0, max: 20, step: 1 } }}
+                value={form.grade}
+                onChange={handleChange}
+                error={fieldErrors.grade}
+              />
+
+
+              {saveError && <ErrorState message={saveError} />}
+
+
+              <button type="submit" disabled={saving}>
+                {saving ? 'Saving...' : 'Add grade'}
+              </button>
+            </form>
+
+          )}
+        </>
       )}
-      
-
-      {units.data && units.data.length > 0 && (
-        <form onSubmit={handleSubmit} noValidate style={{ maxWidth: 420 }}>
-          
-
-          <div style={{ marginBottom: 12 }}>
-            <label htmlFor="courseUnitId" style={{ display: 'block' }}>Course unit</label>
-            <select
-              id="courseUnitId"
-              name="courseUnitId"
-              value={form.courseUnitId}
-              onChange={handleChange}
-              style={{ width: '100%', padding: 6 }}
-            >
-              <option value="">Select...</option>
-
-              {units.data.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}{u.course ? ` (${u.course.name})` : ''}
-                </option>
-              ))}
-            </select>
-            {errorText('courseUnitId')}
-          </div>
-
-
-          <div style={{ marginBottom: 12 }}>
-            <label htmlFor="assessmentName" style={{ display: 'block' }}>Assessment name</label>
-            <input
-              id="assessmentName"
-              name="assessmentName"
-              value={form.assessmentName}
-              onChange={handleChange}
-              placeholder="e.g. Teste 1"
-              style={{ width: '100%', padding: 6 }}
-            />
-            {errorText('assessmentName')}
-          </div>
-
-
-          <div style={{ marginBottom: 12 }}>
-            <label htmlFor="grade" style={{ display: 'block' }}>Grade (0 to 20)</label>
-            <input
-              id="grade"
-              name="grade"
-              type="number"
-              min="0"
-              max="20"
-              step="1"
-              value={form.grade}
-              onChange={handleChange}
-              style={{ width: '100%', padding: 6 }}
-            />
-            {errorText('grade')}
-          </div>
-
-
-          <Status error={saveError} />
-          
-
-          <button type="submit" disabled={saving}>
-            {saving ? 'Saving...' : 'Add grade'}
-          </button>
-        </form>
-        
-      )}
-    </>
-  )}
 
     </>
   )
