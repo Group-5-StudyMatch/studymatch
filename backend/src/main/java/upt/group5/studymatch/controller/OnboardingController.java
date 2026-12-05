@@ -1,5 +1,7 @@
 package upt.group5.studymatch.controller;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,7 +27,7 @@ public class OnboardingController {
     @ResponseStatus(HttpStatus.CREATED)
     public void submitOnboarding(
             @PathVariable Long studentId,
-            @RequestBody OnboardingRequestDTO request) {
+            @Valid @RequestBody OnboardingRequestDTO request) {
 
         onboardingService.submitOnboarding(studentId, request);
     }

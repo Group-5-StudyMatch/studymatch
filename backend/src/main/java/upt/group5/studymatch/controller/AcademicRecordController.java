@@ -1,5 +1,7 @@
 package upt.group5.studymatch.controller;
 
+import jakarta.validation.Valid;
+
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -30,7 +32,7 @@ public class AcademicRecordController {
     @PostMapping
     public ResponseEntity<AcademicRecordResponseDTO> addAcademicRecord(
             @PathVariable Long studentId,
-            @RequestBody AcademicRecordRequestDTO request) {
+            @Valid @RequestBody AcademicRecordRequestDTO request) {
 
         AcademicRecord record = academicRecordService.addAcademicRecord(
             studentId,
