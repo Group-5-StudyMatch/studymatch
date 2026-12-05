@@ -7,6 +7,8 @@ import {
 import { useFetch } from '../hooks/useFetch'
 import { getStudents } from '../api/studentApi'
 import { generateFormation } from '../api/formationApi'
+import { isFormationResult } from '../utils/formationResults'
+import FormationResults from './FormationResults'
 import { estimateGroupSizes, filterFormationStudents } from '../utils/formationWizard'
 
 const STEPS = ['Participants', 'Matching strategy', 'Review']
@@ -62,10 +64,10 @@ export default function FormationWizard() {
     setSubmitError(null)
     try {
       const response = await generateFormation(selectedIds, strategy)
-      if (!Array.isArray(response.data?.groups)) {
+      if (!isFormationResult(response.data)) {
         throw new Error('The server returned an unexpected formation response. Check whether a formation was created before trying again.')
       }
-      setResult(response.data)
+      setResult({ data: response.data, participants: [...participants] })
     } catch (failure) {
       const status = failure.response?.status
       setSubmitError(status === 404 || status === 405
@@ -75,6 +77,19 @@ export default function FormationWizard() {
       setSubmitting(false)
       inFlight.current = false
     }
+  }
+
+  function startAnotherFormation() {
+    setResult(null)
+    setSelected([])
+    setQuery('')
+    setStrategy('COMPLEMENTARY')
+    setStep(0)
+    setSubmitError(null)
+  }
+
+  if (result) {
+    return <FormationResults result={result.data} participants={result.participants} onNewFormation={startAnotherFormation} />
   }
 
   return (
@@ -92,17 +107,6 @@ export default function FormationWizard() {
           </Box>
         ))}
       </Box>
-      {result ? (
-        <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
-          <Stack spacing={2}>
-            <Alert severity="success">Formation generated successfully.</Alert>
-            <Typography variant="h5" component="h3">{result.groups.length} groups generated</Typography>
-            <Typography variant="body2" color="text.secondary">{result.excludedStudentIds?.length ?? 0} selected students excluded by the matching service.</Typography>
-            <Typography variant="body2" color="text.secondary">The detailed group results screen will be integrated separately.</Typography>
-            <Box><Button component={Link} to="/formations" variant="outlined">Return to formations</Button></Box>
-          </Stack>
-        </Paper>
-      ) : (
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 260px' }, alignItems: 'start', gap: 2 }}>
           <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, minWidth: 0, borderTop: '3px solid', borderTopColor: 'primary.dark' }}>
             <Stack spacing={2}>
@@ -175,7 +179,6 @@ export default function FormationWizard() {
             </Stack>
           </Paper>
         </Box>
-      )}
     </Stack>
   )
 }
