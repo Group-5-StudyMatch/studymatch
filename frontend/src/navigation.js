@@ -20,7 +20,7 @@ const NAV_ITEMS = [
   { label: 'Courses', to: '/admin/courses', icon: SchoolIcon, roles: ['ADMIN'], ready: false },
   { label: 'Course units', to: '/admin/course-units', icon: MenuBookIcon, roles: ['ADMIN'], ready: false },
   { label: 'Academic records', to: '/admin/academic-records', icon: GradingIcon, roles: ['ADMIN'], ready: false },
-  { label: 'Formations', to: '/formations', icon: GroupsIcon, roles: ['ADMIN', 'TEACHER'], ready: false },
+  { label: 'Formations', to: '/formations', icon: GroupsIcon, roles: ['ADMIN', 'TEACHER'], ready: true },
   { label: 'My profile', to: '/me/profile', icon: PersonIcon, roles: ['STUDENT'], ready: true },
   { label: 'My history', to: '/me/history', icon: HistoryIcon, roles: ['STUDENT'], ready: true },
   { label: 'My goals', to: '/me/goals', icon: FlagIcon, roles: ['STUDENT'], ready: false },
