@@ -11,7 +11,7 @@ import upt.group5.studymatch.repository.SelfAssessmentRepository;
 @Service
 public class StudentEligibilityService {
 
-    private static final int REQUIRED_COMPETENCIES = 8;
+    static final int REQUIRED_COMPETENCIES = 8;
 
     private final AcademicRecordRepository academicRecordRepository;
     private final SelfAssessmentRepository selfAssessmentRepository;
