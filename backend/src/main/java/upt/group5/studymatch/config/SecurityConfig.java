@@ -38,170 +38,166 @@ public class SecurityConfig {
 
         http.csrf(csrf -> csrf.disable());
 
-        http.sessionManagement(session ->
-            session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-        );
+        http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         if (!securityEnabled) {
-            http.authorizeHttpRequests(auth ->
-                auth.anyRequest().permitAll()
-            );
+            http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
         } else {
 
             // configure unauthorized and forbidden responses
             http.exceptionHandling(exceptions -> exceptions
-                .authenticationEntryPoint(
-                    new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
-                )
-                .accessDeniedHandler((request, response, exception) -> {
-                    response.setStatus(HttpStatus.FORBIDDEN.value());
-                    response.setContentType("application/json");
-                    response.setCharacterEncoding("UTF-8");
-                    response.getWriter().write(
-                        "{\"status\":403,\"message\":\"Access denied\"}"
-                    );
-                })
-            );
+                    .authenticationEntryPoint(
+                            new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                    .accessDeniedHandler((request, response, exception) -> {
+                        response.setStatus(HttpStatus.FORBIDDEN.value());
+                        response.setContentType("application/json");
+                        response.setCharacterEncoding("UTF-8");
+                        response.getWriter().write(
+                                "{\"status\":403,\"message\":\"Access denied\"}");
+                    }));
 
             http.authorizeHttpRequests(auth -> auth
 
-                // public endpoints
-                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/health", "/api/status").permitAll()
+                    // public endpoints
+                    .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/health", "/api/status").permitAll()
 
-                // student management
-                .requestMatchers(HttpMethod.POST, "/api/students")
+                    // student management
+                    .requestMatchers(HttpMethod.POST, "/api/students")
                     .hasRole("ADMIN")
 
-                .requestMatchers(HttpMethod.GET, "/api/students")
+                    .requestMatchers(HttpMethod.GET, "/api/students")
                     .hasAnyRole("ADMIN", "TEACHER")
 
-                .requestMatchers(HttpMethod.GET, "/api/students/{id}")
-                    .access((authentication, context) ->
-                        new AuthorizationDecision(
+                    .requestMatchers(HttpMethod.GET, "/api/students/{id}")
+                    .access((authentication, context) -> new AuthorizationDecision(
                             studentAuthorizationService.canAccessStudent(
-                                authentication.get(),
-                                parseStudentId(context.getVariables().get("id"))
-                            )
-                        )
-                    )
+                                    authentication.get(),
+                                    parseStudentId(context.getVariables().get("id")))))
 
-                .requestMatchers(HttpMethod.PUT, "/api/students/{id}")
+                    .requestMatchers(HttpMethod.PUT, "/api/students/{id}")
                     .access((authentication, context) -> {
                         Long studentId = parseStudentId(
-                            context.getVariables().get("id")
-                        );
+                                context.getVariables().get("id"));
 
                         boolean isAdmin = authentication.get()
-                            .getAuthorities()
-                            .stream()
-                            .anyMatch(authority ->
-                                authority.getAuthority().equals("ROLE_ADMIN")
-                            );
+                                .getAuthorities()
+                                .stream()
+                                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
 
                         return new AuthorizationDecision(
-                            isAdmin || studentAuthorizationService.isOwnStudent(
-                                authentication.get(), studentId
-                            )
-                        );
+                                isAdmin || studentAuthorizationService.isOwnStudent(
+                                        authentication.get(), studentId));
                     })
 
-                // academic records
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/students/{studentId}/academic-records"
-                ).hasRole("ADMIN")
-
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/students/{studentId}/academic-records"
-                ).access((authentication, context) ->
-                    new AuthorizationDecision(
-                        studentAuthorizationService.canAccessStudent(
-                            authentication.get(),
-                            parseStudentId(context.getVariables().get("studentId"))
-                        )
-                    )
-                )
-
-                // competencies
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/students/{studentId}/competencies"
-                ).access((authentication, context) ->
-                    new AuthorizationDecision(
-                        studentAuthorizationService.canAccessStudent(
-                            authentication.get(),
-                            parseStudentId(context.getVariables().get("studentId"))
-                        )
-                    )
-                )
-
-                // onboarding
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/students/{studentId}/onboarding"
-                ).access((authentication, context) ->
-                    new AuthorizationDecision(
-                        studentAuthorizationService.isOwnStudent(
-                            authentication.get(),
-                            parseStudentId(context.getVariables().get("studentId"))
-                        )
-                    )
-                )
-
-                // courses
-                .requestMatchers(HttpMethod.POST, "/api/courses")
+                    // academic records
+                    .requestMatchers(
+                            HttpMethod.POST,
+                            "/api/students/{studentId}/academic-records")
                     .hasRole("ADMIN")
 
-                .requestMatchers(HttpMethod.GET, "/api/courses")
-                    .hasAnyRole("ADMIN", "TEACHER")
+                    .requestMatchers(
+                            HttpMethod.GET,
+                            "/api/students/{studentId}/academic-records")
+                    .access((authentication, context) -> new AuthorizationDecision(
+                            studentAuthorizationService.canAccessStudent(
+                                    authentication.get(),
+                                    parseStudentId(context.getVariables().get("studentId")))))
 
-                // course units
-                .requestMatchers(HttpMethod.POST, "/api/course-units")
+                    // competencies
+                    .requestMatchers(
+                            HttpMethod.GET,
+                            "/api/students/{studentId}/competencies")
+                    .access((authentication, context) -> new AuthorizationDecision(
+                            studentAuthorizationService.canAccessStudent(
+                                    authentication.get(),
+                                    parseStudentId(context.getVariables().get("studentId")))))
+
+                    // onboarding
+                    .requestMatchers(
+                            HttpMethod.POST,
+                            "/api/students/{studentId}/onboarding")
+                    .access((authentication, context) -> new AuthorizationDecision(
+                            studentAuthorizationService.isOwnStudent(
+                                    authentication.get(),
+                                    parseStudentId(context.getVariables().get("studentId")))))
+
+                    // development goals: staff and the owner can read,
+                    // only the owning student can create or delete
+                    .requestMatchers(
+                            HttpMethod.GET,
+                            "/api/students/{studentId}/goals")
+                    .access((authentication, context) -> new AuthorizationDecision(
+                            studentAuthorizationService.canAccessStudent(
+                                    authentication.get(),
+                                    parseStudentId(context.getVariables().get("studentId")))))
+
+                    .requestMatchers(
+                            HttpMethod.POST,
+                            "/api/students/{studentId}/goals")
+                    .access((authentication, context) -> new AuthorizationDecision(
+                            studentAuthorizationService.isOwnStudent(
+                                    authentication.get(),
+                                    parseStudentId(context.getVariables().get("studentId")))))
+
+                    .requestMatchers(
+                            HttpMethod.DELETE,
+                            "/api/students/{studentId}/goals/{goalId}")
+                    .access((authentication, context) -> new AuthorizationDecision(
+                            studentAuthorizationService.isOwnStudent(
+                                    authentication.get(),
+                                    parseStudentId(context.getVariables().get("studentId")))))
+
+                    // courses
+                    .requestMatchers(HttpMethod.POST, "/api/courses")
                     .hasRole("ADMIN")
 
-                .requestMatchers(HttpMethod.GET, "/api/course-units")
+                    .requestMatchers(HttpMethod.GET, "/api/courses")
                     .hasAnyRole("ADMIN", "TEACHER")
 
-                // course unit skills
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/course-units/{courseUnitId}/skills"
-                ).hasRole("ADMIN")
+                    // course units
+                    .requestMatchers(HttpMethod.POST, "/api/course-units")
+                    .hasRole("ADMIN")
 
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/course-units/{courseUnitId}/skills"
-                ).hasAnyRole("ADMIN", "TEACHER")
+                    .requestMatchers(HttpMethod.GET, "/api/course-units")
+                    .hasAnyRole("ADMIN", "TEACHER")
 
-                // skills catalog
-                .requestMatchers(HttpMethod.GET, "/api/skills")
+                    // course unit skills
+                    .requestMatchers(
+                            HttpMethod.POST,
+                            "/api/course-units/{courseUnitId}/skills")
+                    .hasRole("ADMIN")
+
+                    .requestMatchers(
+                            HttpMethod.GET,
+                            "/api/course-units/{courseUnitId}/skills")
+                    .hasAnyRole("ADMIN", "TEACHER")
+
+                    // skills catalog
+                    .requestMatchers(HttpMethod.GET, "/api/skills")
                     .hasAnyRole("ADMIN", "TEACHER", "STUDENT")
 
-                // authenticated user information
-                .requestMatchers(HttpMethod.GET, "/api/auth/me")
+                    // authenticated user information
+                    .requestMatchers(HttpMethod.GET, "/api/auth/me")
                     .authenticated()
 
-                // future endpoints
-                .requestMatchers("/api/users/**")
+                    // future endpoints
+                    .requestMatchers("/api/users/**")
                     .hasRole("ADMIN")
 
-                .requestMatchers("/api/formations/**")
+                    .requestMatchers("/api/formations/**")
                     .hasAnyRole("ADMIN", "TEACHER")
 
-                .requestMatchers("/api/dashboard/**", "/api/stats/**")
+                    .requestMatchers("/api/dashboard/**", "/api/stats/**")
                     .hasAnyRole("ADMIN", "TEACHER")
 
-                // deny endpoints without an explicit permission
-                .requestMatchers("/api/**").denyAll()
-                .anyRequest().permitAll()
-            );
+                    // deny endpoints without an explicit permission
+                    .requestMatchers("/api/**").denyAll()
+                    .anyRequest().permitAll());
 
             http.addFilterBefore(
-                jwtAuthenticationFilter,
-                UsernamePasswordAuthenticationFilter.class
-            );
+                    jwtAuthenticationFilter,
+                    UsernamePasswordAuthenticationFilter.class);
         }
 
         http.formLogin(form -> form.disable());
@@ -223,8 +219,8 @@ public class SecurityConfig {
     public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(
             JwtAuthenticationFilter jwtAuthenticationFilter) {
 
-        FilterRegistrationBean<JwtAuthenticationFilter> registration =
-            new FilterRegistrationBean<>(jwtAuthenticationFilter);
+        FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>(
+                jwtAuthenticationFilter);
 
         registration.setEnabled(false);
 

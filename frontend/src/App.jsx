@@ -20,6 +20,8 @@ import Onboarding from './pages/Onboarding'
 import NotFound from './pages/NotFound'
 import RequireRole from './components/RequireRole'
 import Forbidden from './pages/Forbidden'
+import FormationStart from './pages/FormationStart'
+import FormationWizard from './pages/FormationWizard'
 
 
 // the main app component 
@@ -80,6 +82,8 @@ if (sessionError) {
         <RequireRole roles={['ADMIN', 'TEACHER']} />
       }>
         <Route path="/students" element={<StudentList />} />
+        <Route path="/formations" element={<FormationStart />} />
+        <Route path="/formations/new" element={<FormationWizard />} />
         <Route path="/students/:id/history" element={<AcademicHistory />} />
         <Route path="/students/:id/profile" element={<StudentProfile />} />
       </Route>
