@@ -145,6 +145,9 @@ class OnboardingServiceTest {
             when(skillRepository.existsById(id))
                     .thenReturn(true);
         }
+        org.mockito.Mockito.lenient()
+        .when(skillRepository.existsById(8L))
+        .thenReturn(true);
 
          // 8 answers: seven valid ones and an 8th with level 5,
         // so the level is the only reason for the rejection
@@ -287,6 +290,9 @@ class OnboardingServiceTest {
             when(skillRepository.existsById(id))
                     .thenReturn(true);
         }
+        org.mockito.Mockito.lenient()
+            .when(skillRepository.existsById(8L))
+            .thenReturn(true);
     }
 
     private void stubEightPredefinedSkills() {
