@@ -140,9 +140,27 @@ class OnboardingServiceTest {
         when(academicRecordRepository.findByStudentId(3L))
                 .thenReturn(List.of());
 
+        // the first seven skills exist, so their answers pass validation
+        for (long id = 1; id <= 7; id++) {
+            when(skillRepository.existsById(id))
+                    .thenReturn(true);
+        }
+
+         // 8 answers: seven valid ones and an 8th with level 5,
+        // so the level is the only reason for the rejection
         OnboardingRequestDTO request = new OnboardingRequestDTO(
-                List.of(new SelfAssessmentSkillDTO(1L, 5))
+                List.of(
+                        new SelfAssessmentSkillDTO(1L, 1),
+                        new SelfAssessmentSkillDTO(2L, 1),
+                        new SelfAssessmentSkillDTO(3L, 1),
+                        new SelfAssessmentSkillDTO(4L, 1),
+                        new SelfAssessmentSkillDTO(5L, 1),
+                        new SelfAssessmentSkillDTO(6L, 1),
+                        new SelfAssessmentSkillDTO(7L, 1),
+                        new SelfAssessmentSkillDTO(8L, 5)
+                )
         );
+
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
@@ -150,6 +168,7 @@ class OnboardingServiceTest {
         );
 
         assertEquals(400, exception.getStatusCode().value());
+        assertEquals("Invalid self-assessment answer", exception.getReason());
 
         verify(selfAssessmentRepository, never())
                 .save(any());
@@ -231,5 +250,156 @@ class OnboardingServiceTest {
         );
 
         assertEquals(400, exception.getStatusCode().value());
+    }
+    // ---------- B4 helpers ----------
+
+    private void stubStudentWithoutHistory() {
+        when(studentRepository.findById(3L))
+                .thenReturn(Optional.of(new Student()));
+
+        when(academicRecordRepository.findByStudentId(3L))
+                .thenReturn(List.of());
+    }
+
+    // answers for skills 1..count, all with the same level
+    private List<SelfAssessmentSkillDTO> answers(int count, int level) {
+        List<SelfAssessmentSkillDTO> list = new java.util.ArrayList<>();
+
+        for (long id = 1; id <= count; id++) {
+            list.add(new SelfAssessmentSkillDTO(id, level));
+        }
+
+        return list;
+    }
+
+    // 8 answers: seven valid ones and an 8th with the given level
+    private List<SelfAssessmentSkillDTO> eightAnswersWithInvalidLastLevel(
+            int invalidLevel) {
+
+        List<SelfAssessmentSkillDTO> list = answers(8, 1);
+        list.set(7, new SelfAssessmentSkillDTO(8L, invalidLevel));
+
+        return list;
+    }
+
+    private void stubFirstSevenSkillsExist() {
+        for (long id = 1; id <= 7; id++) {
+            when(skillRepository.existsById(id))
+                    .thenReturn(true);
+        }
+    }
+
+    private void stubEightPredefinedSkills() {
+        List<Skill> predefinedSkills = new java.util.ArrayList<>();
+
+        for (long id = 1; id <= 8; id++) {
+            when(skillRepository.existsById(id))
+                    .thenReturn(true);
+
+            when(skillRepository.findById(id))
+                    .thenReturn(Optional.of(new Skill("Skill " + id)));
+
+            Skill skill = mock(Skill.class);
+            when(skill.getId()).thenReturn(id);
+            predefinedSkills.add(skill);
+        }
+
+        when(skillRepository.findAll())
+                .thenReturn(predefinedSkills);
+    }
+
+    // Eight answers where only the last level is wrong: the level is the
+    // only possible reason for the rejection.
+    private void assertOnlyLevelIsRejected(int invalidLevel) {
+
+        stubStudentWithoutHistory();
+        stubFirstSevenSkillsExist();
+
+        OnboardingRequestDTO request = new OnboardingRequestDTO(
+                eightAnswersWithInvalidLastLevel(invalidLevel)
+        );
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> service.submitOnboarding(3L, request)
+        );
+
+        assertEquals(400, exception.getStatusCode().value());
+        assertEquals("Invalid self-assessment answer", exception.getReason());
+
+        verify(selfAssessmentRepository, never())
+                .save(any());
+    }
+
+    private void assertAllLevelsAccepted(int level) {
+
+        stubStudentWithoutHistory();
+        stubEightPredefinedSkills();
+
+        OnboardingRequestDTO request = new OnboardingRequestDTO(
+                answers(8, level)
+        );
+
+        service.submitOnboarding(3L, request);
+
+        verify(selfAssessmentRepository, times(8))
+                .save(any());
+    }
+
+    private void assertWrongNumberOfAnswersIsRejected(int count) {
+
+        stubStudentWithoutHistory();
+
+        OnboardingRequestDTO request = new OnboardingRequestDTO(
+                answers(count, 1)
+        );
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> service.submitOnboarding(3L, request)
+        );
+
+        assertEquals(400, exception.getStatusCode().value());
+        assertEquals(
+                "The questionnaire must contain exactly 8 skills",
+                exception.getReason()
+        );
+
+        verify(selfAssessmentRepository, never())
+                .save(any());
+    }
+
+    // ---------- B4: level boundaries (0-3) ----------
+
+    @Test
+    void shouldAcceptSkillLevelZero() {
+        assertAllLevelsAccepted(0);
+    }
+
+    @Test
+    void shouldAcceptSkillLevelThree() {
+        assertAllLevelsAccepted(3);
+    }
+
+    @Test
+    void shouldRejectSkillLevelFour() {
+        assertOnlyLevelIsRejected(4);
+    }
+
+    @Test
+    void shouldRejectSkillLevelMinusOne() {
+        assertOnlyLevelIsRejected(-1);
+    }
+
+    // ---------- B4: number of answers (exactly 8) ----------
+
+    @Test
+    void shouldRejectSevenAnswers() {
+        assertWrongNumberOfAnswersIsRejected(7);
+    }
+
+    @Test
+    void shouldRejectNineAnswers() {
+        assertWrongNumberOfAnswersIsRejected(9);
     }
 }
