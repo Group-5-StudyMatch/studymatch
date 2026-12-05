@@ -1,10 +1,16 @@
 package upt.group5.studymatch.dto;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
 import java.util.List;
 
 public class OnboardingRequestDTO {
 
-    private List<SelfAssessmentSkillDTO> skills;
+    @NotNull
+    @Size(min = 8, max = 8)
+    private List<@NotNull @Valid SelfAssessmentSkillDTO> skills;
 
     public OnboardingRequestDTO() {
     }

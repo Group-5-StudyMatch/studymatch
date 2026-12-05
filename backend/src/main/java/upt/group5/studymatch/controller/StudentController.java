@@ -1,5 +1,10 @@
 package upt.group5.studymatch.controller;
 
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
+
+import jakarta.validation.Valid;
+
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -30,18 +35,20 @@ import upt.group5.studymatch.service.StudentService;
 public class StudentController {
 
     private final StudentService studentService;
+    private final Validator validator;
 
     @Value("${app.security.enabled:false}")
     private boolean securityEnabled;
 
-    public StudentController(StudentService studentService) {
+    public StudentController(StudentService studentService, Validator validator) {
         this.studentService = studentService;
+        this.validator = validator;
     }
 
     // create a student
     @PostMapping
     public ResponseEntity<StudentResponseDTO> createStudent(
-            @RequestBody StudentRequestDTO request) {
+            @Valid @RequestBody StudentRequestDTO request) {
 
         Student student = new Student(
             request.getInstitutionalNumber(),
@@ -104,6 +111,8 @@ public class StudentController {
             dto.setName(getStringField(request, "name"));
             dto.setEmail(getStringField(request, "email"));
 
+            validate(dto);
+
             Student student = new Student(
                 dto.getInstitutionalNumber(),
                 dto.getName(),
@@ -132,6 +141,7 @@ public class StudentController {
                 new StudentPersonalUpdateDTO();
 
             dto.setName(getStringField(request, "name"));
+            validate(dto);
 
             Student updatedStudent =
                 studentService.updatePersonalInformation(
@@ -155,6 +165,13 @@ public class StudentController {
                 "status", HttpStatus.FORBIDDEN.value(),
                 "message", exception.getMessage()
             ));
+    }
+
+    private <T> void validate(T dto) {
+        var violations = validator.validate(dto);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
     }
 
     // validate the type of a received field

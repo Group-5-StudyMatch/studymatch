@@ -1,5 +1,10 @@
 package upt.group5.studymatch.controller;
 
+import jakarta.validation.Valid;
+import upt.group5.studymatch.dto.CourseUnitRequestDTO;
+import upt.group5.studymatch.dto.CourseUnitResponseDTO;
+import upt.group5.studymatch.dto.CourseResponseDTO;
+
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -32,60 +37,33 @@ public class CourseUnitController {
     }
 
     @PostMapping
-    public ResponseEntity<CourseUnit> createCourseUnit(
-            @RequestBody CourseUnitRequest request) {
+    public ResponseEntity<CourseUnitResponseDTO> createCourseUnit(
+            @Valid @RequestBody CourseUnitRequestDTO request) {
 
-        if (request == null || request.getName() == null
-                || request.getName().isBlank()
-                || request.getCourseId() == null) {
-
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Name and course ID are required"
-            );
-        }
-
-        Course course = courseRepository.findById(request.getCourseId())
+        Course course = courseRepository.findById(request.courseId())
             .orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND,
                 "Course not found"
             ));
 
         CourseUnit courseUnit = new CourseUnit(
-            request.getName(),
+            request.name(),
             course
         );
 
         CourseUnit saved = courseUnitRepository.save(courseUnit);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDTO(saved));
     }
 
     @GetMapping
-    public List<CourseUnit> getAllCourseUnits() {
-        return courseUnitRepository.findAll();
+    public List<CourseUnitResponseDTO> getAllCourseUnits() {
+        return courseUnitRepository.findAll().stream().map(this::toDTO).toList();
     }
 
-    public static class CourseUnitRequest {
-
-        private String name;
-        private Long courseId;
-
-        public String getName() {
-            return name;
-        }
-
-        public void setName(String name) {
-            this.name = name;
-        }
-
-        public Long getCourseId() {
-            return courseId;
-        }
-
-        public void setCourseId(Long courseId) {
-            this.courseId = courseId;
-        }
+    private CourseUnitResponseDTO toDTO(CourseUnit unit) {
+        Course course = unit.getCourse();
+        return new CourseUnitResponseDTO(unit.getId(), unit.getName(),
+                new CourseResponseDTO(course.getId(), course.getName()));
     }
 }
-
