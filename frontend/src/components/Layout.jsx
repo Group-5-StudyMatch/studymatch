@@ -91,6 +91,7 @@ export default function Layout() {
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
       <AppBar
+        className="no-print"
         position="fixed"
         color="inherit"
         elevation={0}
@@ -151,6 +152,7 @@ export default function Layout() {
 
       {/* Drawer on narrow screens */}
       <Drawer
+        className="no-print"
         variant="temporary"
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
@@ -165,6 +167,7 @@ export default function Layout() {
 
       {/* Permanent sidebar on desktop */}
       <Drawer
+        className="no-print"
         variant="permanent"
         open
         sx={{
@@ -178,10 +181,10 @@ export default function Layout() {
       </Drawer>
 
       <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Toolbar />
+        <Toolbar className="no-print" />
         <Box sx={{ p: 3, maxWidth: 1280, mx: 'auto' }}>
           {crumbs.length > 1 && (
-            <Breadcrumbs aria-label="Breadcrumb" sx={{ mb: 2 }}>
+                        <Breadcrumbs className="no-print" aria-label="Breadcrumb" sx={{ mb: 2 }}>
               {crumbs.map((crumb, index) =>
                 index < crumbs.length - 1 ? (
                   <Link key={crumb.to} component={RouterLink} to={crumb.to} underline="hover" color="inherit">
