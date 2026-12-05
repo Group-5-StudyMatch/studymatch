@@ -91,3 +91,9 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 
 progress { height: 14px; accent-color: var(--primary); }
 small { display: block; margin-top: 2px; }
+
+/* Printing: hide everything marked no-print (sidebar, top bar, buttons) */
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+}

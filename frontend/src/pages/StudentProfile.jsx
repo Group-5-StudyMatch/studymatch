@@ -21,13 +21,14 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined'
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 
 import ProfileCompetencies from '../components/ProfileCompetencies'
 
 
 
 export default function StudentProfile() {
-  
+
   const { id: routeId } = useParams()
   const { user } = useCurrentUser()
 
@@ -37,7 +38,7 @@ export default function StudentProfile() {
     ? String(user.studentId)
     : routeId
 
-    if (id == null) {
+  if (id == null) {
     return (
       <Alert severity="error">
         No student record is associated with this profile.
@@ -63,6 +64,10 @@ function StudentProfileContent({ id, role }) {
   const historyPath = isStudent
     ? '/me/history'
     : `/students/${id}/history`
+
+  const portfolioPath = isStudent
+    ? '/me/portfolio'
+    : `/students/${id}/portfolio`
 
   const editPath = isStudent
     ? '/me/profile/edit'
@@ -93,302 +98,312 @@ function StudentProfileContent({ id, role }) {
     .join('') || 'S'
 
   return (
-  <Stack
-    spacing={2.5}
-    sx={{
-      maxWidth: 1120,
-      mx: 'auto',
-      minWidth: 0
-    }}
-  >
+    <Stack
+      spacing={2.5}
+      sx={{
+        maxWidth: 1120,
+        mx: 'auto',
+        minWidth: 0
+      }}
+    >
 
-    {!isStudent && (
-      <Button
-        component={Link}
-        to="/students"
-        startIcon={<ArrowBackIcon />}
-        sx={{
-          alignSelf: 'flex-start',
-          px: 0,
-          minHeight: 40
-        }}
-      >
-        Back to students
-      </Button>
-    )}
-
-    {student.error ? (
-
-      <Alert
-        severity="error"
-        action={
-          <Button
-            color="inherit"
-            onClick={student.reload}
-          >
-            Retry
-          </Button>
-        }
-      >
-        Could not load the student profile. {student.error}
-      </Alert>
-
-    ) : student.loading || !profile ? (
-
-      <Paper
-        variant="outlined"
-        sx={{ p: 3, borderRadius: '8px' }}
-        aria-busy="true"
-      >
-        <Typography
-          role="status"
-          variant="body2"
-          sx={{ color: 'text.secondary' }}
+      {!isStudent && (
+        <Button
+          component={Link}
+          to="/students"
+          startIcon={<ArrowBackIcon />}
+          sx={{
+            alignSelf: 'flex-start',
+            px: 0,
+            minHeight: 40
+          }}
         >
-          Loading profile…
-        </Typography>
+          Back to students
+        </Button>
+      )}
 
-        <Skeleton width="65%" height={44} />
-        <Skeleton width="80%" />
-        <Skeleton width="50%" />
-      </Paper>
+      {student.error ? (
 
-    ) : (
+        <Alert
+          severity="error"
+          action={
+            <Button
+              color="inherit"
+              onClick={student.reload}
+            >
+              Retry
+            </Button>
+          }
+        >
+          Could not load the student profile. {student.error}
+        </Alert>
 
-      <>
-
-        {/* Student identity */}
+      ) : student.loading || !profile ? (
 
         <Paper
           variant="outlined"
-          component="section"
-          aria-labelledby="student-name"
-          sx={{
-            borderRadius: '8px',
-            borderTop: '3px solid',
-            borderTopColor: 'primary.dark',
-            p: { xs: 2, sm: 3 }
-          }}
+          sx={{ p: 3, borderRadius: '8px' }}
+          aria-busy="true"
         >
-
           <Typography
-            variant="overline"
-            sx={{
-              color: 'primary.dark',
-              letterSpacing: '0.1em',
-              fontWeight: 600
-            }}
+            role="status"
+            variant="body2"
+            sx={{ color: 'text.secondary' }}
           >
-            Academic profile
+            Loading profile…
           </Typography>
 
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={2.5}
-            sx={{
-              mt: 1,
-              alignItems: { sm: 'center' }
-            }}
-          >
-
-            <Avatar
-              variant="square"
-              aria-hidden="true"
-              sx={{
-                width: 68,
-                height: 68,
-                fontSize: 26,
-                fontWeight: 500,
-                bgcolor: '#EEF0F8',
-                color: 'primary.dark',
-                borderRadius: '4px'
-              }}
-            >
-              {initials}
-            </Avatar>
-
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-
-              <Typography
-                id="student-name"
-                variant="h4"
-                component="h2"
-                sx={{
-                  m: 0,
-                  overflowWrap: 'anywhere'
-                }}
-              >
-                {profile.name}
-              </Typography>
-
-              <Typography
-                variant="body2"
-                sx={{
-                  color: 'text.secondary',
-                  mt: 0.75
-                }}
-              >
-                Institutional no. {profile.institutionalNumber}
-              </Typography>
-
-              <Typography
-                variant="body2"
-                sx={{
-                  color: 'text.secondary',
-                  mt: 0.4,
-                  overflowWrap: 'anywhere'
-                }}
-              >
-                {profile.email}
-              </Typography>
-
-            </Box>
-
-            {/* Role-specific actions */}
-
-            <Stack
-              spacing={1}
-              sx={{
-                width: { xs: '100%', sm: 'auto' },
-                flexShrink: 0
-              }}
-            >
-
-              <Button
-                component={Link}
-                to={historyPath}
-                variant="contained"
-                startIcon={<HistoryOutlinedIcon />}
-              >
-                Academic history
-              </Button>
-
-              {canEdit && (
-                <Button
-                  component={Link}
-                  to={editPath}
-                  variant="outlined"
-                  startIcon={<EditOutlinedIcon />}
-                >
-                  {isStudent
-                    ? 'Edit personal information'
-                    : 'Edit student'}
-                </Button>
-              )}
-
-            </Stack>
-
-          </Stack>
-
+          <Skeleton width="65%" height={44} />
+          <Skeleton width="80%" />
+          <Skeleton width="50%" />
         </Paper>
 
-        {/* Missing evidence and self-assessment */}
+      ) : (
 
-        {needsEvidence && (
-          <Alert
-            severity="info"
-            sx={{ alignItems: 'flex-start' }}
-          >
+        <>
 
-            <Typography
-              variant="body2"
-              sx={{ fontWeight: 600 }}
-            >
-              Your academic profile is not yet documented.
-            </Typography>
-
-            <Typography
-              variant="body2"
-              sx={{ mt: 0.5 }}
-            >
-              Complete the self-assessment if you are
-              eligible for onboarding.
-            </Typography>
-
-            <Button
-              component={Link}
-              to="/me/onboarding"
-              size="small"
-              sx={{ mt: 1, px: 0 }}
-            >
-              Open self-assessment
-            </Button>
-
-          </Alert>
-        )}
-
-        {/* Competency visualization and data */}
-
-        {competencies.error ? (
-
-          <Alert
-            severity="error"
-            action={
-              <Button
-                color="inherit"
-                onClick={competencies.reload}
-              >
-                Retry
-              </Button>
-            }
-          >
-            Could not load competencies. {competencies.error}
-          </Alert>
-
-        ) : competencies.loading || skills == null ? (
+          {/* Student identity */}
 
           <Paper
             variant="outlined"
+            component="section"
+            aria-labelledby="student-name"
             sx={{
-              p: 3,
-              borderRadius: '8px'
+              borderRadius: '8px',
+              borderTop: '3px solid',
+              borderTopColor: 'primary.dark',
+              p: { xs: 2, sm: 3 }
             }}
-            aria-busy="true"
           >
 
             <Typography
-              role="status"
-              variant="body2"
-              sx={{ color: 'text.secondary' }}
+              variant="overline"
+              sx={{
+                color: 'primary.dark',
+                letterSpacing: '0.1em',
+                fontWeight: 600
+              }}
             >
-              Loading competencies…
+              Academic profile
             </Typography>
 
-            <Skeleton height={36} width="60%" />
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={2.5}
+              sx={{
+                mt: 1,
+                alignItems: { sm: 'center' }
+              }}
+            >
 
-            <Skeleton
-              height={160}
-              variant="rectangular"
-            />
+              <Avatar
+                variant="square"
+                aria-hidden="true"
+                sx={{
+                  width: 68,
+                  height: 68,
+                  fontSize: 26,
+                  fontWeight: 500,
+                  bgcolor: '#EEF0F8',
+                  color: 'primary.dark',
+                  borderRadius: '4px'
+                }}
+              >
+                {initials}
+              </Avatar>
+
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+
+                <Typography
+                  id="student-name"
+                  variant="h4"
+                  component="h2"
+                  sx={{
+                    m: 0,
+                    overflowWrap: 'anywhere'
+                  }}
+                >
+                  {profile.name}
+                </Typography>
+
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: 'text.secondary',
+                    mt: 0.75
+                  }}
+                >
+                  Institutional no. {profile.institutionalNumber}
+                </Typography>
+
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: 'text.secondary',
+                    mt: 0.4,
+                    overflowWrap: 'anywhere'
+                  }}
+                >
+                  {profile.email}
+                </Typography>
+
+              </Box>
+
+              {/* Role-specific actions */}
+
+              <Stack
+                spacing={1}
+                sx={{
+                  width: { xs: '100%', sm: 'auto' },
+                  flexShrink: 0
+                }}
+              >
+
+                <Button
+                  component={Link}
+                  to={historyPath}
+                  variant="contained"
+                  startIcon={<HistoryOutlinedIcon />}
+                >
+                  Academic history
+                </Button>
+
+
+                <Button
+                  component={Link}
+                  to={portfolioPath}
+                  variant="outlined"
+                  startIcon={<DescriptionOutlinedIcon />}
+                >
+                  Portfolio
+                </Button>
+
+                {canEdit && (
+                  <Button
+                    component={Link}
+                    to={editPath}
+                    variant="outlined"
+                    startIcon={<EditOutlinedIcon />}
+                  >
+                    {isStudent
+                      ? 'Edit personal information'
+                      : 'Edit student'}
+                  </Button>
+                )}
+
+              </Stack>
+
+            </Stack>
 
           </Paper>
 
-        ) : Array.isArray(skills) ? (
+          {/* Missing evidence and self-assessment */}
 
-          <ProfileCompetencies competencies={skills} />
+          {needsEvidence && (
+            <Alert
+              severity="info"
+              sx={{ alignItems: 'flex-start' }}
+            >
 
-        ) : (
-
-          <Alert
-            severity="error"
-            action={
-              <Button
-                color="inherit"
-                onClick={competencies.reload}
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 600 }}
               >
-                Retry
+                Your academic profile is not yet documented.
+              </Typography>
+
+              <Typography
+                variant="body2"
+                sx={{ mt: 0.5 }}
+              >
+                Complete the self-assessment if you are
+                eligible for onboarding.
+              </Typography>
+
+              <Button
+                component={Link}
+                to="/me/onboarding"
+                size="small"
+                sx={{ mt: 1, px: 0 }}
+              >
+                Open self-assessment
               </Button>
-            }
-          >
-            The competency service returned an
-            unexpected response.
-          </Alert>
 
-        )}
+            </Alert>
+          )}
 
-      </>
-    )}
+          {/* Competency visualization and data */}
 
-  </Stack>
-)
+          {competencies.error ? (
+
+            <Alert
+              severity="error"
+              action={
+                <Button
+                  color="inherit"
+                  onClick={competencies.reload}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              Could not load competencies. {competencies.error}
+            </Alert>
+
+          ) : competencies.loading || skills == null ? (
+
+            <Paper
+              variant="outlined"
+              sx={{
+                p: 3,
+                borderRadius: '8px'
+              }}
+              aria-busy="true"
+            >
+
+              <Typography
+                role="status"
+                variant="body2"
+                sx={{ color: 'text.secondary' }}
+              >
+                Loading competencies…
+              </Typography>
+
+              <Skeleton height={36} width="60%" />
+
+              <Skeleton
+                height={160}
+                variant="rectangular"
+              />
+
+            </Paper>
+
+          ) : Array.isArray(skills) ? (
+
+            <ProfileCompetencies competencies={skills} />
+
+          ) : (
+
+            <Alert
+              severity="error"
+              action={
+                <Button
+                  color="inherit"
+                  onClick={competencies.reload}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              The competency service returned an
+              unexpected response.
+            </Alert>
+
+          )}
+
+        </>
+      )}
+
+    </Stack>
+  )
 }
