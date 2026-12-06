@@ -39,9 +39,9 @@ function GroupChat({ groupId }) {
           return
         }
       }
-      if (!stopped) timer = setTimeout(load, 4000)
+      if (!stopped) timer = setTimeout(() => { void load() }, 4000)
     }
-    load()
+    void load()
     return () => { stopped = true; clearTimeout(timer); controller.abort() }
   }, [groupId, revision])
 

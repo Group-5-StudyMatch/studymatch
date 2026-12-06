@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { Box, Button, Stack } from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
 import { useFetch } from '../hooks/useFetch'
 import { getStudents } from '../api/studentApi'
 import DataTable from '../components/ui/DataTable'
@@ -21,29 +23,36 @@ export default function StudentList() {
       field: 'actions',
       header: 'Actions',
       render: (s) => (
-        <>
+        <Stack direction="row" spacing={0.5}>
           {isAdmin && (
-            <>
-              <Link to={`/students/${s.id}/edit`}>edit</Link>
-              {' | '}
-            </>
+            <Button component={Link} to={`/students/${s.id}/edit`} size="small">
+              Edit
+            </Button>
           )}
-
-          <Link to={`/students/${s.id}/history`}>history</Link>
-          {' | '}
-          <Link to={`/students/${s.id}/profile`}>profile</Link>
-        </>
+          <Button component={Link} to={`/students/${s.id}/history`} size="small">
+            History
+          </Button>
+          <Button component={Link} to={`/students/${s.id}/profile`} size="small">
+            Profile
+          </Button>
+        </Stack>
       ),
     },
   ]
 
+  // the page title comes from the app shell, so there is no <h1> here
   return (
-    <>
-      <h1>Students</h1>
-      <p><Link to="/academic-skills">Course competencies and subject weights</Link></p>
-      {isAdmin && (
-        <p><Link to="/students/new">+ New student</Link></p>
-      )}
+    <Stack spacing={2}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'space-between', alignItems: 'center' }}>
+        <Button component={Link} to="/academic-skills" sx={{ px: 0 }}>
+          Course competencies and subject weights
+        </Button>
+        {isAdmin && (
+          <Button component={Link} to="/students/new" variant="contained" startIcon={<AddIcon />}>
+            New student
+          </Button>
+        )}
+      </Box>
 
       {error ? (
         <ErrorState message={error} onRetry={reload} />
@@ -59,6 +68,6 @@ export default function StudentList() {
           ariaLabel="Students"
         />
       )}
-    </>
+    </Stack>
   )
 }

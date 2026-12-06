@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useState } from 'react'
-import { Alert, Button, Chip, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Chip, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
 
 import { useFetch } from '../hooks/useFetch'
 import { getFormation, linkActivityUnit, setActivityCompleted } from '../api/formationApi'
@@ -8,6 +8,7 @@ import { getCourseUnits } from '../api/academicApi'
 import { getStudents } from '../api/studentApi'
 import ErrorState from '../components/ui/ErrorState'
 import PageSkeleton from '../components/ui/PageSkeleton'
+import GroupAdjustment from '../components/GroupAdjustment'
 import { buildParticipants, savedFormationToResult } from '../utils/formationHistory'
 import FormationResults from './FormationResults'
 
@@ -61,11 +62,13 @@ function FormationDetailContent({ id }) {
   }
 
   const project = formation.data
+  const studentName = (studentId) =>
+    students.data.find(s => String(s.id) === String(studentId))?.name ?? `Student ${studentId}`
   const selectedStudents = students.data.filter(s => (project.selectedStudentIds || []).includes(s.id))
   const courseIds = new Set(selectedStudents.map(s => s.courseId))
   const possibleUnits = (units.data || []).filter(u => courseIds.size === 1 && courseIds.has(u.course?.id))
   return (
-    <Stack spacing={2}>
+    <Stack spacing={2.5} sx={{ minWidth: 0 }}>
       <Paper variant="outlined" sx={{ p: 2.5 }}>
         <Stack spacing={1.5}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} justifyContent="space-between">
@@ -79,20 +82,30 @@ function FormationDetailContent({ id }) {
               <TextField select size="small" label="Curricular unit" value={unitId} onChange={e => setUnitId(e.target.value)} fullWidth>
                 {possibleUnits.map(u => <MenuItem key={u.id} value={String(u.id)}>{u.name}</MenuItem>)}
               </TextField>
-              <Button variant="outlined" disabled={busy || formation.loading || !unitId} onClick={() => updateActivity(() => linkActivityUnit(id, Number(unitId)))}>Link unit</Button>
+              <Button variant="outlined" disabled={busy || formation.loading || !unitId} onClick={() => { void updateActivity(() => linkActivityUnit(id, Number(unitId))) }}>Link unit</Button>
             </Stack>}
             {!units.loading && !units.error && possibleUnits.length === 0 && <Typography variant="caption">No compatible assigned units.</Typography>}
           </>}
-          {project.generated && <Button sx={{ alignSelf: 'flex-start' }} variant="outlined" disabled={busy || formation.loading} onClick={() => updateActivity(() => setActivityCompleted(id, !project.completedAt))}>{project.completedAt ? 'Reopen project' : 'Mark completed'}</Button>}
+          {project.generated && <Button sx={{ alignSelf: 'flex-start' }} variant="outlined" disabled={busy || formation.loading} onClick={() => { void updateActivity(() => setActivityCompleted(id, !project.completedAt)) }}>{project.completedAt ? 'Reopen project' : 'Mark completed'}</Button>}
           {activityError && <Alert severity="error">{activityError}</Alert>}
         </Stack>
       </Paper>
-    <FormationResults
-      result={savedFormationToResult(formation.data)}
-      participants={buildParticipants(formation.data, students.data)}
-      onNewFormation={() => navigate('/formations/new')}
-      saved
-    />
+      <FormationResults
+        result={savedFormationToResult(project)}
+        participants={buildParticipants(project, students.data)}
+        onNewFormation={() => navigate('/formations/new')}
+        saved
+      />
+      {/* Completed projects are read-only; reopening restores G11 controls. */}
+      {project.generated && !project.completedAt && !busy && !formation.loading && (
+        <Box sx={{ maxWidth: 1120, mx: 'auto', width: '100%' }}>
+          <GroupAdjustment
+            formation={project}
+            studentName={studentName}
+            onChanged={formation.reload}
+          />
+        </Box>
+      )}
     </Stack>
   )
 }

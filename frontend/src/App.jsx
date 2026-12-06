@@ -11,7 +11,6 @@ import {
 
 // importing the different pages of the app to be used in the routing
 import Layout from './components/Layout'
-import Home from './pages/Home'
 import StudentList from './pages/StudentList'
 import StudentForm from './pages/StudentForm'
 import AcademicHistory from './pages/AcademicHistory'
@@ -20,6 +19,8 @@ import Onboarding from './pages/Onboarding'
 import Portfolio from './pages/Portfolio'
 import Goals from './pages/Goals'
 import UserManagement from './pages/UserManagement'
+import Dashboard from './pages/Dashboard'
+import StudentWorkspace from './pages/StudentWorkspace'
 import NotFound from './pages/NotFound'
 import RequireRole from './components/RequireRole'
 import RequireOnboarding from './components/RequireOnboarding'
@@ -27,7 +28,6 @@ import Forbidden from './pages/Forbidden'
 import FormationHistory from './pages/FormationHistory'
 import FormationDetail from './pages/FormationDetail'
 import FormationWizard from './pages/FormationWizard'
-import StudentWorkspace from './pages/StudentWorkspace'
 import AcademicManagement from './pages/AcademicManagement'
 import CourseSkillManagement from './pages/CourseSkillManagement'
 
@@ -82,13 +82,14 @@ if (sessionError) {
       <Route path="/" element={
         user?.role === 'STUDENT'
           ? <Navigate to="/me/activities" replace />
-          : <Home />
+          : <Navigate to="/dashboard" replace />
       } />
 
       {/* Admin and teacher routes */}
       <Route element={
         <RequireRole roles={['ADMIN', 'TEACHER']} />
       }>
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/students" element={<StudentList />} />
         <Route path="/academic-skills" element={<CourseSkillManagement />} />
         <Route path="/formations" element={<FormationHistory />} />

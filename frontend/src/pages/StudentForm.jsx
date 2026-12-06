@@ -3,12 +3,15 @@ import { useEffect, useState } from "react";
 // import the routing tools we need from React Router
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
+import { Box, Button, Stack } from '@mui/material'
+
 import { createStudent, getStudent, updateStudent } from '../api/studentApi'
 import ErrorState from '../components/ui/ErrorState'
 import FormField from '../components/ui/FormField'
 import PageSkeleton from '../components/ui/PageSkeleton'
 
 import { useCurrentUser } from '../hooks/useCurrentUser'
+import { useToast } from '../hooks/useToast'
 
 // a blank slate for the form so we dont have to type this out multiple times
 const EMPTY = { institutionalNumber: '', name: '', email: '' }
@@ -26,6 +29,8 @@ export default function StudentForm() {
   const isEdit = Boolean(id)
   // the teleportation tool to send the user back to the list after they save the form
   const navigate = useNavigate()
+  // shows the green "saved" message after a successful save
+  const toast = useToast()
   // the state holding whatever the user has typed into the form. start with a blank slate.
   const [form, setForm] = useState(EMPTY)
   //(only starts as true if we are editing)
@@ -111,13 +116,16 @@ export default function StudentForm() {
     const request = isEdit ? updateStudent(id, payLoad) : createStudent(payLoad)
 
     request
-      .then((res) => navigate(
+      .then((res) => {
+        toast.success(isEdit ? 'Changes saved.' : 'Student created.')
+        navigate(
         isStudent
           ? '/me/profile'
           : isEdit
             ? '/students'
             : `/students/${res.data.id}/profile`
-      )) //access-denied page, administrators cannot complete student onboarding
+        ) //access-denied page, administrators cannot complete student onboarding
+      })
 
       .catch((err) => {
         // a 409 error usually means Conflict. Would be telling the email already exists
@@ -145,34 +153,27 @@ export default function StudentForm() {
   if (loading) return <PageSkeleton label="Loading student" />
 
 
+  // the page title comes from the app shell, so there is no <h1> here
   return (
-    <>
+    <Box component="form" onSubmit={handleSubmit} noValidate sx={{ maxWidth: 420 }}>
+      {!isStudent && field('institutionalNumber', 'Institutional number')}
+      {field('name', 'Name')}
+      {!isStudent && field('email', 'Email', 'email')}
 
-      <h1>
-        {isStudent
-          ? 'Edit personal information'
-          : isEdit
-            ? 'Edit student'
-            : 'New student'}
-      </h1>
+      {error && (
+        <Box sx={{ mt: 2 }}>
+          <ErrorState message={error} />
+        </Box>
+      )}
 
-      <form onSubmit={handleSubmit} noValidate style={{ maxWidth: 420 }}>
-
-
-        {!isStudent && field('institutionalNumber', 'Institutional number')}
-        {field('name', 'Name')}
-        {!isStudent && field('email', 'Email', 'email')}
-
-        {error && <ErrorState message={error} />}
-
-        <button type="submit" disabled={saving}>
-          {saving ? 'Saving...' : 'Save'}
-        </button>{' '}
-
-        <Link to={isStudent ? '/me/profile' : '/students'}>
+      <Stack direction="row" spacing={1.5} sx={{ mt: 3 }}>
+        <Button type="submit" variant="contained" disabled={saving}>
+          {saving ? 'Saving…' : 'Save'}
+        </Button>
+        <Button component={Link} to={isStudent ? '/me/profile' : '/students'} disabled={saving}>
           Cancel
-        </Link>
-      </form>
-    </>
+        </Button>
+      </Stack>
+    </Box>
   )
 }
