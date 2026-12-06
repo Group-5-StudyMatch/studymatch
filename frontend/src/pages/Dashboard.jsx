@@ -109,7 +109,7 @@ export default function Dashboard() {
             }
           />
         ) : (
-          <List disablePadding>
+          <List disablePadding component="div" aria-label="Latest formations">
             {latest.map((f) => (
               <ListItemButton key={f.id} component={Link} to={`/formations/${f.id}`} divider>
                 <ListItemText

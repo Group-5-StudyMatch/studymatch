@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import {
   Alert,
@@ -17,6 +17,11 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 export default function Login() {
 
   const { user, login } = useCurrentUser()
+
+  // the login page is outside the app shell, so it sets its own tab title
+  useEffect(() => {
+    document.title = 'Log in | StudyMatch'
+  }, [])
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

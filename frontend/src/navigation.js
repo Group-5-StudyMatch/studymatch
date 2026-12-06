@@ -36,6 +36,7 @@ export function navItemsFor(role) {
 // breadcrumbs are built from the URL. Numeric ids are skipped so no raw id is shown.
 const LABELS = {
   students: 'Students',
+  goals: 'Goals',
   edit: 'Edit student',
   profile: 'Profile',
   history: 'Academic history',

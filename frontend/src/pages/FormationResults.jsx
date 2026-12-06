@@ -26,7 +26,7 @@ function StudentName({ student }) {
 function CoverageRow({ skill, group }) {
   const noEvidence = skill.documentedScore === null
   return <Box sx={{ py: 1.5, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}>
-    <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={1}>
+    <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
       <Typography variant="body2" fontWeight={600} sx={wrap}>{skill.name}</Typography>
       <Typography variant="body2" fontWeight={600} color={skill.weak ? 'warning.main' : 'text.primary'} sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{formatScore(skill.documentedScore)}</Typography>
     </Stack>
@@ -48,7 +48,7 @@ function CoverageRow({ skill, group }) {
 function GroupDetail({ group }) {
   return <Paper variant="outlined" component="section" aria-labelledby="formation-group-heading" sx={panel}>
     <Stack spacing={2}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Box><Typography variant="overline" color="text.secondary">Formation / Group {number(group.number)}</Typography><Typography id="formation-group-heading" variant="h5" component="h3">Group {number(group.number)}</Typography></Box>
         <Metric label="Matching score" value={formatScore(group.score)} />
       </Stack>
@@ -118,7 +118,7 @@ export default function FormationResults({ result, participants, onNewFormation,
         {!report.exclusionDataAvailable ? <Typography variant="body2" color="text.secondary">Exclusion information was not returned by the server.</Typography> : !report.exclusions.length ? <Typography variant="body2" color="text.secondary">No participants were reported as excluded.</Typography> : report.exclusions.map(student => <Box key={student.id} sx={{ py: 1, borderTop: 1, borderColor: 'divider' }}><StudentName student={student} /><Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, ...wrap }}>{student.reason}</Typography></Box>)}
       </Stack>
     </Paper>
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} justifyContent="flex-end">
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'flex-end' }}>
       <Button component={Link} to="/formations" variant="outlined">Return to formations</Button>
       <Button onClick={onNewFormation} variant="contained">Start another formation</Button>
     </Stack>

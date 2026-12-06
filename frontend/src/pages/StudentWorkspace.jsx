@@ -60,7 +60,7 @@ function GroupChat({ groupId }) {
     } finally { sending.current = false; setSaving(false) }
   }
   return <Stack spacing={1.5} sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}>
-    <Stack direction="row" justifyContent="space-between" alignItems="center">
+    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
       <Typography fontWeight={600}>Group conversation</Typography>
       <Button size="small" onClick={() => setRevision(n => n + 1)}>Refresh</Button>
     </Stack>
@@ -91,7 +91,7 @@ function ProjectCard({ activity, expanded, onToggle }) {
   const assigned = activity.groupId != null
   return <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
     <Stack spacing={2}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1} alignItems={{ sm: 'flex-start' }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'flex-start' }, justifyContent: 'space-between' }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h6" component="h4" sx={{ overflowWrap: 'anywhere' }}>{activity.name}</Typography>
           <Typography variant="caption" color="text.secondary">{activity.courseUnitName || 'Unclassified project'} · {formatTime(activity.createdAt)}</Typography>
@@ -101,8 +101,8 @@ function ProjectCard({ activity, expanded, onToggle }) {
       {assigned ? <>
         <Divider />
         <Typography fontWeight={600}>Group {activity.groupNumber} · {activity.teammates.length} members</Typography>
-        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={2}>
-          {activity.teammates.map(m => <Stack key={m.studentId} direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+        <Stack direction="row" useFlexGap spacing={2} sx={{ flexWrap: 'wrap' }}>
+          {activity.teammates.map(m => <Stack key={m.studentId} direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
             <Avatar sx={{ width: 34, height: 34, fontSize: 13, bgcolor: m.self ? 'primary.main' : 'text.secondary' }}>{initials(m.name)}</Avatar>
             <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{m.name}{m.self ? ' (you)' : ''}</Typography>
           </Stack>)}
@@ -125,13 +125,13 @@ export default function StudentWorkspace() {
   const other = activities.filter(a => !unitIds.has(a.courseUnitId))
   const renderProject = a => <ProjectCard key={a.formationId} activity={a} expanded={a.groupId != null && openGroup === a.groupId} onToggle={() => setOpenGroup(g => g === a.groupId ? null : a.groupId)} />
   return <Stack spacing={3} sx={{ maxWidth: 1100, mx: 'auto', minWidth: 0 }}>
-    <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={2}>
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'space-between' }}>
       <Box>
         <Typography variant="overline" color="primary.dark">Student workspace / Academic collaboration</Typography>
         <Typography variant="h4" component="h2">My activities</Typography>
         <Typography color="text.secondary">{courseName || 'No degree assigned'}</Typography>
       </Box>
-      <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
+      <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <Button component={Link} to="/me/profile" variant="outlined">My profile / onboarding</Button>
         <Button onClick={workspace.reload} disabled={workspace.loading}>Refresh</Button>
       </Stack>
