@@ -44,102 +44,169 @@ public class OnboardingService {
             Long studentId,
             OnboardingRequestDTO request) {
 
-        // Check if student exists
-        Student student = studentRepository.findById(studentId)
+        Student student = findStudent(studentId);
+
+        validateAcademicHistory(studentId, student);
+
+        List<SelfAssessmentSkillDTO> answers =
+                validateQuestionnaire(request);
+
+        Set<Long> submittedSkillIds =
+                validateAnswers(studentId, answers);
+
+        validateRequiredSkills(student, submittedSkillIds);
+
+        saveAnswers(student, answers);
+    }
+
+    // retrieve the student or reject an unknown identifier
+    private Student findStudent(Long studentId) {
+
+        return studentRepository.findById(studentId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Student not found"
                 ));
+    }
 
-        // Cold-start is only for students without academic history
-        if (academicRecordRepository.findByStudentId(studentId).stream()
-                .anyMatch(record -> student.getCourse() == null || CourseSkillCatalog.academicEvidence(student.getCourse(), record))) {
+    // cold-start is only available without academic history
+    private void validateAcademicHistory(
+            Long studentId,
+            Student student) {
+
+        boolean hasAcademicHistory =
+                academicRecordRepository.findByStudentId(studentId)
+                        .stream()
+                        .anyMatch(record ->
+                                student.getCourse() == null
+                                || CourseSkillCatalog.academicEvidence(
+                                        student.getCourse(), record
+                                )
+                        );
+
+        if (hasAcademicHistory) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Student already has academic history"
             );
         }
+    }
 
-        // Validate questionnaire
+    // validate the questionnaire structure and size
+    private List<SelfAssessmentSkillDTO> validateQuestionnaire(
+            OnboardingRequestDTO request) {
+
         if (request == null || request.getSkills() == null
                 || request.getSkills().isEmpty()) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Skills are required"
             );
         }
 
-        
-        List<SelfAssessmentSkillDTO> answers = request.getSkills();
+        List<SelfAssessmentSkillDTO> answers =
+                request.getSkills();
 
-        // The questionnaire requires all 8 technical skills
         if (answers.size() != 8) {
-        throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "The questionnaire must contain exactly 8 skills"
-        );
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The questionnaire must contain exactly 8 skills"
+            );
         }
+
+        return answers;
+    }
+
+    // validate all answers before any persistence
+    private Set<Long> validateAnswers(
+            Long studentId,
+            List<SelfAssessmentSkillDTO> answers) {
 
         Set<Long> submittedSkillIds = new HashSet<>();
 
         for (SelfAssessmentSkillDTO answer : answers) {
 
-            if (answer == null
-                    || answer.getSkillId() == null
-                    || answer.getLevel() == null
-                    || answer.getLevel() < 0
-                    || answer.getLevel() > 3) {
-
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Invalid self-assessment answer"
-                );
-            }
-
-            if (!submittedSkillIds.add(answer.getSkillId())) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Duplicate skill in questionnaire"
-                );
-            }
-
-            if (!skillRepository.existsById(answer.getSkillId())) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Invalid skill"
-                );
-            }
-
-            if (selfAssessmentRepository.existsByStudentIdAndSkillId(
-                    studentId, answer.getSkillId())) {
-
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "Self-assessment already submitted for this skill"
-                );
-            }
+            validateAnswer(
+                    studentId,
+                    answer,
+                    submittedSkillIds
+            );
         }
 
-        
-        
+        return submittedSkillIds;
+    }
+
+    // validate an individual self-assessment answer
+    private void validateAnswer(
+            Long studentId,
+            SelfAssessmentSkillDTO answer,
+            Set<Long> submittedSkillIds) {
+
+        if (answer == null
+                || answer.getSkillId() == null
+                || answer.getLevel() == null
+                || answer.getLevel() < 0
+                || answer.getLevel() > 3) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid self-assessment answer"
+            );
+        }
+
+        if (!submittedSkillIds.add(answer.getSkillId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Duplicate skill in questionnaire"
+            );
+        }
+
+        if (!skillRepository.existsById(answer.getSkillId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid skill"
+            );
+        }
+
+        if (selfAssessmentRepository.existsByStudentIdAndSkillId(
+                studentId, answer.getSkillId())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Self-assessment already submitted for this skill"
+            );
+        }
+    }
+
+    // ensure the submitted skills match the required catalogue
+    private void validateRequiredSkills(
+            Student student,
+            Set<Long> submittedSkillIds) {
+
         Set<Long> requiredSkillIds = new HashSet<>();
 
         var catalogue = student.getCourse() == null
                 ? CourseSkillCatalog.legacy(skillRepository.findAll())
                 : CourseSkillCatalog.forCourse(student.getCourse());
+
         catalogue.forEach(skill ->
                 requiredSkillIds.add(skill.getId())
         );
 
         if (!submittedSkillIds.equals(requiredSkillIds)) {
-        throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "The questionnaire must include all eight skills of this course"
-        );
-}
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The questionnaire must include all eight skills of this course"
+            );
+        }
+    }
 
+    // persist the answers only after all validations succeed
+    private void saveAnswers(
+            Student student,
+            List<SelfAssessmentSkillDTO> answers) {
 
-        // Save answers after validation
         for (SelfAssessmentSkillDTO answer : answers) {
 
             Skill skill = skillRepository.findById(answer.getSkillId())
