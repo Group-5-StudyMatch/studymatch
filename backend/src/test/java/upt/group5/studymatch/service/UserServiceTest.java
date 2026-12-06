@@ -527,8 +527,8 @@ class UserServiceTest {
     @Test
     void shouldAcceptPasswordWithExactly72Bytes() {
         when(passwordEncoder.encode("a".repeat(72))).thenReturn("HASH");
-        when(userRepository.save(any(User.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
 
         UserResponseDTO response = service.createUser(new UserCreateRequestDTO(
                 "Ana", "ana@studymatch.pt", "a".repeat(72), "TEACHER", null));
