@@ -76,8 +76,8 @@ function GroupDetail({ group }) {
   </Paper>
 }
 
-// The result is deliberately transient until G5 provides saved formation retrieval.
-export default function FormationResults({ result, participants, onNewFormation }) {
+// `saved` is true when the result was loaded from the formation history.
+export default function FormationResults({ result, participants, onNewFormation, saved = false }) {
   const report = buildFormationReport(result, participants)
   const [selectedGroup, setSelectedGroup] = useState(0)
   const group = report.groups[selectedGroup]
@@ -97,7 +97,7 @@ export default function FormationResults({ result, participants, onNewFormation 
         <Metric label="Excluded students" value={report.exclusionDataAvailable ? report.exclusions.length : '—'} />
       </Box>
     </Paper>
-    <Typography variant="caption" color="text.secondary">This report uses the current generation response. Leaving or refreshing this screen discards the current view; saved history is not connected yet. Student profile links open in a new tab.</Typography>
+        <Typography variant="caption" color="text.secondary">{saved ? 'This saved formation was loaded from the formation history; the matching was not run again. Detailed competency explanations are only available right after a formation is generated.' : 'This report uses the current generation response. Leaving or refreshing this screen discards the current view. Student profile links open in a new tab.'} {saved && 'Student profile links open in a new tab.'}</Typography>
     {group ? <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '230px minmax(0, 1fr)' }, alignItems: 'start', gap: 2 }}>
       <Paper variant="outlined" sx={{ ...panel, p: 2 }}>
         <Typography variant="overline" color="text.secondary">Group index</Typography>

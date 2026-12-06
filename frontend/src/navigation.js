@@ -15,7 +15,7 @@ import DescriptionIcon from '@mui/icons-material/Description'
 // When a screen is built, change its `ready` to true.
 const NAV_ITEMS = [
   { label: 'Dashboard', to: '/dashboard', icon: DashboardIcon, roles: ['ADMIN', 'TEACHER'], ready: false },
-  { label: 'Users', to: '/admin/users', icon: ManageAccountsIcon, roles: ['ADMIN'], ready: false },
+  { label: 'Users', to: '/admin/users', icon: ManageAccountsIcon, roles: ['ADMIN'], ready: true },
   { label: 'Students', to: '/students', icon: PeopleIcon, roles: ['ADMIN', 'TEACHER'], ready: true },
   { label: 'Courses', to: '/admin/courses', icon: SchoolIcon, roles: ['ADMIN'], ready: false },
   { label: 'Course units', to: '/admin/course-units', icon: MenuBookIcon, roles: ['ADMIN'], ready: false },
@@ -23,7 +23,7 @@ const NAV_ITEMS = [
   { label: 'Formations', to: '/formations', icon: GroupsIcon, roles: ['ADMIN', 'TEACHER'], ready: true },
   { label: 'My profile', to: '/me/profile', icon: PersonIcon, roles: ['STUDENT'], ready: true },
   { label: 'My history', to: '/me/history', icon: HistoryIcon, roles: ['STUDENT'], ready: true },
-  { label: 'My goals', to: '/me/goals', icon: FlagIcon, roles: ['STUDENT'], ready: false },
+  { label: 'My goals', to: '/me/goals', icon: FlagIcon, roles: ['STUDENT'], ready: true },
   { label: 'My portfolio', to: '/me/portfolio', icon: DescriptionIcon, roles: ['STUDENT'], ready: true },
 ]
 
