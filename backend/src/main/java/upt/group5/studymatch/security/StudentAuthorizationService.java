@@ -45,6 +45,15 @@ public class StudentAuthorizationService {
     }
 
     @Transactional(readOnly = true)
+    public boolean canMapCourseUnit(Authentication authentication, Long unitId) {
+        if (authentication == null || !authentication.isAuthenticated() || unitId == null) return false;
+        if (authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) return true;
+        return authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_TEACHER"))
+                && userRepository.findByEmail(authentication.getName()).filter(u -> u.isActive() && u.getRole() == Role.TEACHER)
+                .map(u -> u.getTeachingUnits().stream().anyMatch(unit -> unitId.equals(unit.getId()))).orElse(false);
+    }
+
+    @Transactional(readOnly = true)
     public boolean isOwnStudent(Authentication authentication, Long studentId) {
 
         if (authentication == null || !authentication.isAuthenticated()

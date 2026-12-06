@@ -46,6 +46,7 @@ const LABELS = {
   academics: 'Academic management',
   courses: 'Courses',
   'course-units': 'Course units',
+  'academic-skills': 'Course competencies',
   'academic-records': 'Academic records',
   '403': 'Access denied',
   '404': 'Page not found',

@@ -135,7 +135,7 @@ The following **20 HTTP endpoints** were identified in the current StudyMatch co
 | GET | `/api/courses` | ✓ | ✓ | — | Educational reading; student access requires a separate decision |
 | POST | `/api/course-units` | ✓ | — | — | Course-unit administration |
 | GET | `/api/course-units` | ✓ | ✓ | — | Educational reading |
-| POST | `/api/course-units/{courseUnitId}/skills` | ✓ | — | — | Manage course-unit-to-skill associations |
+| POST/PUT | `/api/course-units/{courseUnitId}/skills` | ✓ | Assigned | — | Only assigned units, and skills from the degree catalogue |
 | GET | `/api/course-units/{courseUnitId}/skills` | ✓ | ✓ | — | Educational reading |
 | GET | `/api/skills` | ✓ | ✓ | ✓ | Skill catalog without private student information |
 | GET | `/api/health` | Public | Public | Public | Technical health information only; no secrets |
@@ -239,3 +239,7 @@ A3 authorization is active only when `app.security.enabled=true` (environment va
 A2 (#51) implemented login and JWT authentication. A3 (#52) implemented backend role authorization, student ownership checks and field-level restrictions for the existing endpoints, conditional on security being enabled. Account management, group-membership checks and other proposed features remain planned unless implemented in their respective issues.
 
 This document originated in D3 (#45). The A3 updates should be reviewed and submitted with the changes associated with issue #52. Team approval of outstanding policy decisions remains required.
+
+### Course-specific competencies (current policy)
+
+Course catalogues are published by administrators. Teachers may configure the competency weights of curricular units assigned to them, and student-specific skill lists use the same ownership and academic-scope checks as competency profiles. See [course competencies](course-competencies.md).

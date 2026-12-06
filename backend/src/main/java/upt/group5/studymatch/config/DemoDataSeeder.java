@@ -150,7 +150,9 @@ public class DemoDataSeeder implements CommandLineRunner {
             String name = "Academic Student " + i;
             String email = "academic.student" + i + "@studymatch.upt.pt";
 
-            Student student = studentRepository.save(new Student(instNum, name, email));
+            Student student = new Student(instNum, name, email);
+            student.setCourse(course);
+            student = studentRepository.save(student);
 
             for (int j = 0; j < 3; j++) {
                 CourseUnit unit = unitList.get((i + j) % unitList.size());
@@ -167,7 +169,9 @@ public class DemoDataSeeder implements CommandLineRunner {
             String name = "ColdStart Student " + i;
             String email = "coldstart.student" + i + "@studymatch.upt.pt";
 
-            Student student = studentRepository.save(new Student(instNum, name, email));
+            Student student = new Student(instNum, name, email);
+            student.setCourse(course);
+            student = studentRepository.save(student);
 
             // completed onboarding: one answer (level 0-3) for each of the 8 skills
             int[] levels = COLD_START_LEVELS[i - 1];

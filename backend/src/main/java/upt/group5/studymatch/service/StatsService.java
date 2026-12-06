@@ -53,6 +53,24 @@ public class StatsService {
                 )
         );
 
+        // For enrolled students use the current course, not just the global count of eight answers.
+        for (var student : studentRepository.findAll()) {
+            if (student.getCourse() == null) continue;
+            var course = student.getCourse();
+            Long id = student.getId();
+            if (CourseSkillCatalog.ids(course).size() != CourseSkillCatalog.SIZE) {
+                withAcademicRecords.remove(id);
+                withCompletedSelfAssessment.remove(id);
+                continue;
+            }
+            if (academicRecordRepository.findByStudentId(id).stream().anyMatch(r -> CourseSkillCatalog.academicEvidence(course, r))) {
+                withAcademicRecords.add(id);
+            } else withAcademicRecords.remove(id);
+            if (CourseSkillCatalog.complete(course, selfAssessmentRepository.findByStudentId(id))) {
+                withCompletedSelfAssessment.add(id);
+            } else withCompletedSelfAssessment.remove(id);
+        }
+
         // same rule as StudentEligibilityService: academic records
         // or a completed self-assessment make a student eligible
         Set<Long> eligible = new HashSet<>(withAcademicRecords);

@@ -60,7 +60,7 @@ public class FormationController {
     public ResponseEntity<FormationResponse> generateFormation(
             @PathVariable("formationId") Long formationId) {
 
-        academicScope.requireFormation(formationId);
+        academicScope.requireComparableFormation(formationId);
         FormationResponse response =
                 formationService.generateFormation(formationId);
 

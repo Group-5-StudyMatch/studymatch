@@ -132,10 +132,11 @@ class StudentCompetencyVectorServiceTest {
         when(competencyScoreService.calculateScores(1L))
                 .thenReturn(competencies);
 
-        assertThrows(
-                IllegalArgumentException.class,
+        var exception = assertThrows(
+                org.springframework.web.server.ResponseStatusException.class,
                 () -> service.buildVector(1L)
         );
+        assertEquals(409, exception.getStatusCode().value());
     }
 
     @Test

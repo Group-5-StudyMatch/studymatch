@@ -71,7 +71,7 @@ export default function Goals() {
 function GoalsContent({ id, isStudent }) {
   const toast = useToast()
   const goals = useFetch(() => getGoals(id), [id])
-  const skills = useFetch(getSkills)
+  const skills = useFetch(() => getSkills(id), [id])
   const competencies = useFetch(() => getCompetencies(id), [id])
 
   const [skillId, setSkillId] = useState('')

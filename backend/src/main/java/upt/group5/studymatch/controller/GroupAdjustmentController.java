@@ -34,7 +34,7 @@ public class GroupAdjustmentController {
             @PathVariable("formationId") Long formationId,
             @Valid @RequestBody MoveStudentRequest request) {
 
-        academicScope.requireFormation(formationId);
+        academicScope.requireComparableFormation(formationId);
         return ResponseEntity.ok(
                 adjustmentService.moveStudent(formationId, request));
     }
@@ -45,7 +45,7 @@ public class GroupAdjustmentController {
             @PathVariable("formationId") Long formationId,
             @Valid @RequestBody SwapStudentsRequest request) {
 
-        academicScope.requireFormation(formationId);
+        academicScope.requireComparableFormation(formationId);
         return ResponseEntity.ok(
                 adjustmentService.swapStudents(formationId, request));
     }

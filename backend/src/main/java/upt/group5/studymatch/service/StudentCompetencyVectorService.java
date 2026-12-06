@@ -25,6 +25,11 @@ public class StudentCompetencyVectorService {
         List<CompetencyScoreDTO> competencies =
                 competencyScoreService.calculateScores(studentId);
 
+        if (competencies.size() != CourseSkillCatalog.SIZE) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
+                    "Configure eight course competencies before matching this student");
+        }
+
         // extract the eight competency scores
         List<Double> scores = competencies.stream()
                 .map(CompetencyScoreDTO::getScore)

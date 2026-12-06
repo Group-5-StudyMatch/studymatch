@@ -28,6 +28,7 @@ import FormationHistory from './pages/FormationHistory'
 import FormationDetail from './pages/FormationDetail'
 import FormationWizard from './pages/FormationWizard'
 import AcademicManagement from './pages/AcademicManagement'
+import CourseSkillManagement from './pages/CourseSkillManagement'
 
 
 // the main app component 
@@ -88,6 +89,7 @@ if (sessionError) {
         <RequireRole roles={['ADMIN', 'TEACHER']} />
       }>
         <Route path="/students" element={<StudentList />} />
+        <Route path="/academic-skills" element={<CourseSkillManagement />} />
         <Route path="/formations" element={<FormationHistory />} />
         <Route path="/formations/new" element={<FormationWizard />} />
         <Route path="/formations/:id" element={<FormationDetail />} />

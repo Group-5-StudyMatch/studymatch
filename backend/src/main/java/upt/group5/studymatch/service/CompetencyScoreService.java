@@ -56,6 +56,14 @@ public class CompetencyScoreService {
             );
         }
 
+        var student = studentRepository.findById(studentId).orElse(null);
+        var course = student == null ? null : student.getCourse();
+        // Enrolled students use only their course catalogue. Legacy unassigned records remain readable.
+        List<Skill> catalogue = course == null
+                ? CourseSkillCatalog.legacy(skillRepository.findAll(Sort.by("id")))
+                : CourseSkillCatalog.forCourse(course);
+        if (course != null && catalogue.size() != CourseSkillCatalog.SIZE) return List.of();
+
         // Get all academic records
         List<AcademicRecord> records =
                 academicRecordRepository.findByStudentId(studentId);
@@ -64,6 +72,7 @@ public class CompetencyScoreService {
         Map<Long, List<Integer>> gradesByCourseUnit = new HashMap<>();
 
         for (AcademicRecord record : records) {
+            if (course != null && !CourseSkillCatalog.academicEvidence(course, record)) continue;
 
             Long courseUnitId = record.getCourseUnit().getId();
 
@@ -154,7 +163,7 @@ public class CompetencyScoreService {
         // Include all predefined skills, even without evidence
         List<CompetencyScoreDTO> allScores = new ArrayList<>();
 
-        for (Skill skill : skillRepository.findAll(Sort.by("id"))) {
+        for (Skill skill : catalogue) {
 
                 if (results.containsKey(skill.getId())) {
 

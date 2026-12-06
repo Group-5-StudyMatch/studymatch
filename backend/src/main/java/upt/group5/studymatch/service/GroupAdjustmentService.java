@@ -239,6 +239,10 @@ public class GroupAdjustmentService {
             List<StudentCompetencyVector> vectors = studentIds.stream()
                     .map(vectorService::buildVector)
                     .toList();
+            if (!MatchingService.compatibleCatalogues(vectors)) {
+                throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
+                        "Cannot adjust groups with incompatible competency catalogues");
+            }
 
             double score = switch (strategy) {
                 case COMPLEMENTARY ->

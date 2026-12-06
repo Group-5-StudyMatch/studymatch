@@ -42,6 +42,12 @@ public class CourseUnitSkillController {
                 .body(toDTO(association));
     }
 
+    @PutMapping
+    public ResponseEntity<CourseUnitSkillResponseDTO> saveWeight(
+            @PathVariable Long courseUnitId, @Valid @RequestBody CourseUnitSkillRequestDTO request) {
+        return ResponseEntity.ok(toDTO(courseUnitSkillService.saveWeight(courseUnitId, request.getSkillId(), request.getWeight())));
+    }
+
     @GetMapping
     public List<CourseUnitSkillResponseDTO> getSkills(
             @PathVariable Long courseUnitId) {

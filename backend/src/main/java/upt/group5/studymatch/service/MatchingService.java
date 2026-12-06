@@ -77,6 +77,9 @@ public class MatchingService {
             }
         }
 
+        if (!compatibleCatalogues(eligibleStudents)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Students must share the same competency catalogue");
+        }
         List<List<StudentCompetencyVector>> generatedGroups;
 
         try {
@@ -144,8 +147,25 @@ public class MatchingService {
     // Reconstruct explanations for saved membership without rerunning matching.
     @Transactional(readOnly = true)
     public GroupExplanation explainSavedGroup(List<Long> memberIds, FormationStrategy strategy) {
-        return GroupExplanationCalculator.explain(
-                memberIds.stream().map(vectorService::buildVector).toList(), strategy);
+        try {
+            var vectors = memberIds.stream().map(vectorService::buildVector).toList();
+            if (!compatibleCatalogues(vectors)) return null;
+            return GroupExplanationCalculator.explain(vectors, strategy);
+        } catch (ResponseStatusException exception) {
+            if (exception.getStatusCode().value() == 409) return null;
+            throw exception;
+        }
+    }
+
+    static boolean compatibleCatalogues(List<StudentCompetencyVector> vectors) {
+        if (vectors.isEmpty()) return true;
+        var first = vectors.get(0);
+        for (var vector : vectors) {
+            for (int i = 0; i < CourseSkillCatalog.SIZE; i++) {
+                if (!java.util.Objects.equals(first.getSkill(i), vector.getSkill(i))) return false;
+            }
+        }
+        return true;
     }
 
     private void validateInput(

@@ -386,7 +386,7 @@ class FormationControllerTest {
     @Test
     void shouldRejectFormationGenerationOutsideAcademicScope() throws Exception {
         doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "Outside academic scope"))
-                .when(academicScope).requireFormation(1L);
+                .when(academicScope).requireComparableFormation(1L);
         mockMvc.perform(post("/api/formations/1/generate"))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(formationService);

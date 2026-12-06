@@ -13,3 +13,7 @@ Teacher-created formations must contain students in a single authorized degree. 
 ## Limits
 
 This is degree-level enrollment, not term/class/individual curricular-unit enrollment. Teachers can view relevant students' full academic history, but can create grades only for their own assigned units. Admins retain unrestricted grading for exceptional maintenance. Existing aggregate dashboard statistics remain global. Formation scope is inferred from current student enrollment, not a historical snapshot. Prior documentation and quality evidence referring to the old ADMIN-only grade policy need updating/re-running.
+
+## Course competencies
+
+Degrees now have independent eight-skill catalogues. Administrators publish them and teachers configure weights for assigned units. See [Course-specific competencies](course-competencies.md) for the workflow, API and migration limitations.
