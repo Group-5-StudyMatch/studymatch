@@ -22,7 +22,8 @@ import NotFound from './pages/NotFound'
 import RequireRole from './components/RequireRole'
 import RequireOnboarding from './components/RequireOnboarding'
 import Forbidden from './pages/Forbidden'
-import FormationStart from './pages/FormationStart'
+import FormationHistory from './pages/FormationHistory'
+import FormationDetail from './pages/FormationDetail'
 import FormationWizard from './pages/FormationWizard'
 
 
@@ -84,8 +85,9 @@ if (sessionError) {
         <RequireRole roles={['ADMIN', 'TEACHER']} />
       }>
         <Route path="/students" element={<StudentList />} />
-        <Route path="/formations" element={<FormationStart />} />
+        <Route path="/formations" element={<FormationHistory />} />
         <Route path="/formations/new" element={<FormationWizard />} />
+        <Route path="/formations/:id" element={<FormationDetail />} />
         <Route path="/students/:id/history" element={<AcademicHistory />} />
         <Route path="/students/:id/profile" element={<StudentProfile />} />
       </Route>
