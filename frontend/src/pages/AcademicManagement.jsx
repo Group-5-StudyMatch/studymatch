@@ -75,7 +75,7 @@ export default function AcademicManagement() {
         <Typography variant="caption" color="text.secondary">{studentList.filter(s => s.courseId == null).length} students not yet enrolled</Typography>
         <Button variant="outlined" disabled={!ready || busy || !enrollment || !studentList.some(s => s.courseId == null)} onClick={() => {
           if (window.confirm(`Enroll all currently unassigned students in ${courseList.find(c => String(c.id) === enrollment)?.name}? Existing enrollments will not change.`)) {
-            save(() => axiosClient.put('/academic-admin/students/unassigned/course', { courseId: Number(enrollment) }), students.reload, 'Unassigned students enrolled.')
+            void save(() => axiosClient.put('/academic-admin/students/unassigned/course', { courseId: Number(enrollment) }), students.reload, 'Unassigned students enrolled.')
           }
         }}>Enroll all unassigned in selected course</Button>
       </Stack></Paper>
