@@ -1,15 +1,13 @@
 import { useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Alert, Box, Button, Checkbox, CircularProgress, Divider, FormControlLabel,
   Paper, Radio, RadioGroup, Stack, TextField, Typography,
 } from '@mui/material'
 import { useFetch } from '../hooks/useFetch'
 import { getStudents } from '../api/studentApi'
-import { generateFormation } from '../api/formationApi'
-import { isFormationResult } from '../utils/formationResults'
-import FormationResults from './FormationResults'
-import { estimateGroupSizes, filterFormationStudents } from '../utils/formationWizard'
+import { createFormation, generateFormation, getFormation } from '../api/formationApi'
+import { estimateGroupSizes, filterFormationStudents, submitFormation } from '../utils/formationWizard'
 
 const STEPS = ['Participants', 'Matching strategy', 'Review']
 const STRATEGIES = [
@@ -19,6 +17,8 @@ const STRATEGIES = [
 const fieldSx = { '& .MuiOutlinedInput-notchedOutline': { background: 'transparent' } }
 
 export default function FormationWizard() {
+  const navigate = useNavigate()
+  const [name, setName] = useState('')
   const { data, error, loading, reload } = useFetch(getStudents)
   const students = useMemo(() => Array.isArray(data) ? data : [], [data])
   const [step, setStep] = useState(0)
@@ -27,7 +27,7 @@ export default function FormationWizard() {
   const [strategy, setStrategy] = useState('COMPLEMENTARY')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(null)
-  const [result, setResult] = useState(null)
+  const draft = useRef({ key: null, id: null })
   const heading = useRef(null)
   const inFlight = useRef(false)
   const visible = filterFormationStudents(students, query)
@@ -37,7 +37,7 @@ export default function FormationWizard() {
   const allVisibleSelected = visible.length > 0 && visible.every((student) => selectedSet.has(student.id))
   const someVisibleSelected = visible.some((student) => selectedSet.has(student.id))
   const sizes = estimateGroupSizes(participants.length)
-  const canContinue = participants.length >= 4 && !error && !loading && Array.isArray(data)
+  const canContinue = name.trim().length > 0 && name.trim().length <= 255 && participants.length >= 4 && !error && !loading && Array.isArray(data)
   const chosenStrategy = STRATEGIES.find((item) => item.value === strategy)
 
   function changeStep(next) {
@@ -58,16 +58,17 @@ export default function FormationWizard() {
   }
 
   async function submit() {
-    if (!canContinue || inFlight.current || result) return
+    if (!canContinue || inFlight.current) return
     inFlight.current = true
     setSubmitting(true)
     setSubmitError(null)
     try {
-      const response = await generateFormation(selectedIds, strategy)
-      if (!isFormationResult(response.data)) {
-        throw new Error('The server returned an unexpected formation response. Check whether a formation was created before trying again.')
-      }
-      setResult({ data: response.data, participants: [...participants] })
+      const formation = await submitFormation(
+        { name: name.trim(), strategy, studentIds: selectedIds },
+        draft.current,
+        { createFormation, generateFormation, getFormation },
+      )
+      navigate(`/formations/${formation.id}`, { replace: true })
     } catch (failure) {
       const status = failure.response?.status
       setSubmitError(status === 404 || status === 405
@@ -77,19 +78,6 @@ export default function FormationWizard() {
       setSubmitting(false)
       inFlight.current = false
     }
-  }
-
-  function startAnotherFormation() {
-    setResult(null)
-    setSelected([])
-    setQuery('')
-    setStrategy('COMPLEMENTARY')
-    setStep(0)
-    setSubmitError(null)
-  }
-
-  if (result) {
-    return <FormationResults result={result.data} participants={result.participants} onNewFormation={startAnotherFormation} />
   }
 
   return (
@@ -112,6 +100,7 @@ export default function FormationWizard() {
             <Stack spacing={2}>
               {step === 0 && <>
                 <Typography variant="h5" component="h3">Select participants</Typography>
+                <TextField label="Formation name" required fullWidth value={name} onChange={(event) => setName(event.target.value)} slotProps={{ htmlInput: { maxLength: 255 } }} helperText="Give this formation a recognizable name." />
                 <Typography variant="body2" color="text.secondary">Choose at least four students. Eligibility is checked by the matching service when you generate the formation.</Typography>
                 {loading || (data == null && !error) ? <Stack direction="row" spacing={1} alignItems="center"><CircularProgress size={20} /><Typography role="status">Loading students…</Typography></Stack> : error || !Array.isArray(data) ? (
                   <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error || 'Unexpected student list response.'}</Alert>
@@ -150,12 +139,13 @@ export default function FormationWizard() {
                   <Box><Typography variant="caption" color="text.secondary">PARTICIPANTS</Typography><Typography variant="h5">{participants.length}</Typography></Box>
                   <Box><Typography variant="caption" color="text.secondary">STRATEGY</Typography><Typography fontWeight={600}>{chosenStrategy.title}</Typography></Box>
                 </Box>
+                <Box><Typography variant="caption" color="text.secondary">FORMATION NAME</Typography><Typography fontWeight={600} sx={{ overflowWrap: 'anywhere' }}>{name.trim()}</Typography></Box>
                 <Divider />
                 <Typography variant="h6" component="h4">Selected students</Typography>
                 <Box component="ul" sx={{ pl: 2.5, m: 0, maxHeight: 220, overflowY: 'auto' }}>
                   {participants.map((student) => <Typography component="li" variant="body2" key={student.id} sx={{ py: 0.4, overflowWrap: 'anywhere' }}>{student.name} · {student.institutionalNumber}</Typography>)}
                 </Box>
-                {submitError && <Alert severity="error" sx={{ overflowWrap: 'anywhere' }}>{submitError}</Alert>}
+                {submitError && <Alert severity="error" sx={{ overflowWrap: 'anywhere' }}>{submitError} If a draft was created, retrying the same selection and name reuses it.</Alert>}
               </>}
               <Divider />
               <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1}>

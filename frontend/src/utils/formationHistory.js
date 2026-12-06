@@ -54,6 +54,9 @@ export function savedFormationToResult(formation) {
   const excluded = Array.isArray(formation.excludedStudents) ? formation.excludedStudents : []
 
   return {
+    id: formation.id,
+    name: formation.name,
+    createdAt: formation.createdAt,
     strategy: formation.strategy,
     overallScore: toNumber(formation.overallScore),
     groups: (Array.isArray(formation.groups) ? formation.groups : []).map((group) => ({

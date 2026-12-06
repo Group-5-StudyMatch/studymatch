@@ -62,6 +62,8 @@ test('converts a saved formation into a valid formation result', () => {
   const result = savedFormationToResult(saved)
 
   assert.equal(isFormationResult(result), true)
+  assert.equal(result.id, 7)
+  assert.equal(result.name, 'Saved')
   assert.equal(result.groups[0].groupNumber, 1)
   assert.deepEqual(result.excludedStudentIds, [9])
 })

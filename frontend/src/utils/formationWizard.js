@@ -9,6 +9,31 @@ export function estimateGroupSizes(count) {
   return Array.from({ length: groups }, (_, index) => base + (index < remainder ? 1 : 0))
 }
 
+// Keep the created draft for retrying the same request without creating duplicates.
+// A retry first reads the saved formation in case generation succeeded but its response was lost.
+export async function submitFormation(request, draft, api) {
+  const key = JSON.stringify([request.name, request.strategy, [...request.studentIds].sort((a, b) => a - b)])
+  let id
+  if (draft.key === key && draft.id != null) {
+    id = draft.id
+    const existing = (await api.getFormation(id)).data
+    if (existing?.generated === true && existing.id === id && Array.isArray(existing.groups) && existing.groups.length > 0) return existing
+  } else {
+    const created = (await api.createFormation(request)).data
+    if (!Number.isSafeInteger(created?.id) || created.id <= 0) {
+      throw new Error('The server did not return a valid formation ID. Check the formation history before retrying.')
+    }
+    id = created.id
+    draft.key = key
+    draft.id = id
+  }
+  const generated = (await api.generateFormation(id)).data
+  if (generated?.id !== id || generated.generated !== true || !Array.isArray(generated.groups) || generated.groups.length === 0) {
+    throw new Error('The server did not return a generated formation. Check the formation history or retry.')
+  }
+  return generated
+}
+
 export function filterFormationStudents(students, query) {
   const search = query.trim().toLowerCase()
   return students.filter((student) =>
