@@ -25,7 +25,7 @@ import ErrorState from '../components/ui/ErrorState'
 import PageSkeleton from '../components/ui/PageSkeleton'
 import { formatScore } from '../utils/formationResults'
 import { formatDateTime, sortNewestFirst, strategyLabel } from '../utils/formationHistory'
-import { compareComposition, compareStudentSets, summarizeFormation } from '../utils/formationCompare'
+import { compareComposition, compareStudentSets, comparisonPermissions, summarizeFormation } from '../utils/formationCompare'
 
 // Compares two saved formations side by side. It only reads data:
 // nothing is generated, adjusted or saved here.
@@ -143,15 +143,18 @@ function Comparison({ firstId, secondId }) {
   const composition = compareComposition(first.data, second.data)
   const delta = (x, y) => (x === null || y === null ? '—' : `${y > x ? '+' : ''}${Number(((y - x) * 100).toFixed(1))} points`)
 
+  const permissions = comparisonPermissions(first.data, second.data)
+  const objectives = { COMPLEMENTARY: 'coverage', SIMILAR: 'similarity' }
+  const objectiveLabel = (f) => `${formatScore(f.overallScore)} (${objectives[f.strategy] ?? 'unknown objective'})`
   const rows = [
     ['Matching strategy', strategyLabel(a.strategy), strategyLabel(b.strategy)],
     ['Created', formatDateTime(a.createdAt), formatDateTime(b.createdAt)],
     ['Selected students', a.studentCount, b.studentCount],
     ['Excluded students', a.excludedCount, b.excludedCount],
     ['Groups', a.groupCount, b.groupCount],
-    ['Overall matching score', formatScore(a.overallScore), formatScore(b.overallScore), delta(a.overallScore, b.overallScore)],
-    ['Average competency coverage', formatScore(a.meanCoverage), formatScore(b.meanCoverage), delta(a.meanCoverage, b.meanCoverage)],
-    ['Groups with a weak competency', `${a.groupsWithWeakSpots} of ${a.groupCount}`, `${b.groupsWithWeakSpots} of ${b.groupCount}`],
+    ['Overall matching score', objectiveLabel(a), objectiveLabel(b), permissions.objective ? delta(a.overallScore, b.overallScore) : 'Not comparable'],
+    ['Average competency coverage', formatScore(a.meanCoverage), formatScore(b.meanCoverage), permissions.coverage ? delta(a.meanCoverage, b.meanCoverage) : 'Not comparable'],
+    ['Groups with a weak competency', a.weakEvidenceComplete ? `${a.groupsWithWeakSpots} of ${a.groupCount}` : 'Unavailable', b.weakEvidenceComplete ? `${b.groupsWithWeakSpots} of ${b.groupCount}` : 'Unavailable'],
   ]
 
   return (
@@ -166,6 +169,8 @@ function Comparison({ firstId, secondId }) {
         </Alert>
       )}
 
+      {a.strategy !== b.strategy && <Alert severity="info">Complementary scores measure coverage; Similar scores measure similarity. These objectives cannot be directly compared.</Alert>}
+      {sets.same && !permissions.coverage && <Alert severity="warning">The assigned student sets differ or are empty. Score differences are not shown.</Alert>}
       <Paper variant="outlined" sx={{ overflowX: 'auto' }}>
         <Table aria-label="Formation comparison">
           <TableHead>
@@ -196,8 +201,9 @@ function Comparison({ firstId, secondId }) {
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
               A competency is weak in a group when no member reaches the matching threshold.
             </Typography>
+            {!f.weakEvidenceComplete && <Alert severity="info" sx={{ mb: 1 }}>Some group explanations are unavailable; weak competency results may be incomplete.</Alert>}
             {f.weakCompetencies.length === 0 ? (
-              <Typography variant="body2">No weak competencies in any group.</Typography>
+              <Typography variant="body2">{f.weakEvidenceComplete ? 'No weak competencies in any group.' : 'No weak competencies reported in the available explanations.'}</Typography>
             ) : (
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                 {f.weakCompetencies.map((w) => (

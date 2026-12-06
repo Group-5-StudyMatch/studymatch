@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { compareComposition, compareStudentSets, summarizeFormation } from '../src/utils/formationCompare.js'
+import { compareComposition, compareStudentSets, comparisonPermissions, summarizeFormation } from '../src/utils/formationCompare.js'
 
 const weak = (name) => ({ skillName: name })
 const first = {
@@ -49,4 +49,29 @@ test('finds students whose teammates changed', () => {
 test('handles missing data without throwing', () => {
   assert.equal(summarizeFormation({}).groupCount, 0)
   assert.equal(compareComposition({}, null).compared, 0)
+})
+
+test('preserves unknown scores and incomplete explanations', () => {
+  const summary = summarizeFormation({ overallScore: null, groups: [{ explanation: { coverageScore: null } }, { explanation: { coverageScore: 0.8, weakCompetencies: [] } }] })
+  assert.equal(summary.overallScore, null)
+  assert.equal(summary.meanCoverage, null)
+  assert.equal(summary.weakEvidenceComplete, false)
+  assert.equal(summarizeFormation({ overallScore: '' }).overallScore, null)
+})
+
+test('preserves genuine zero scores', () => {
+  const summary = summarizeFormation({ overallScore: 0, groups: [{ explanation: { coverageScore: 0, weakCompetencies: [] } }] })
+  assert.equal(summary.overallScore, 0)
+  assert.equal(summary.meanCoverage, 0)
+  assert.equal(summary.weakEvidenceComplete, true)
+})
+
+test('compares coverage but not objectives for different strategies with the same cohort', () => {
+  assert.deepEqual(comparisonPermissions(first, { ...first, strategy: 'SIMILAR' }), { coverage: true, objective: false })
+  assert.deepEqual(comparisonPermissions(first, first), { coverage: true, objective: true })
+})
+
+test('suppresses differences for different selected or assigned cohorts', () => {
+  assert.deepEqual(comparisonPermissions(first, second), { coverage: false, objective: false })
+  assert.deepEqual(comparisonPermissions(first, { ...second, selectedStudentIds: first.selectedStudentIds }), { coverage: false, objective: false })
 })

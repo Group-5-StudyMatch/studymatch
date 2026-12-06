@@ -1,9 +1,15 @@
 // Helpers for comparing two saved formations. Pure functions, no requests.
 import { normalizedScore } from './formationResults.js'
 
+// Preserve missing evidence; Number(null) and Number('') would incorrectly become zero.
+const parseScore = (value) => {
+  if (typeof value === 'string' && value.trim() !== '') return normalizedScore(Number(value))
+  return normalizedScore(value)
+}
+
 const mean = (values) => {
-  const known = values.filter((value) => value !== null)
-  return known.length ? known.reduce((sum, value) => sum + value, 0) / known.length : null
+  if (!values.length || values.some((value) => value === null)) return null
+  return values.reduce((sum, value) => sum + value, 0) / values.length
 }
 
 // The numbers shown for one formation in the comparison.
@@ -31,8 +37,9 @@ export function summarizeFormation(formation) {
     assignedCount: assigned,
     excludedCount: Array.isArray(formation?.excludedStudents) ? formation.excludedStudents.length : 0,
     groupCount: groups.length,
-    overallScore: normalizedScore(Number(formation?.overallScore)),
-    meanCoverage: mean(groups.map((group) => normalizedScore(Number(group.explanation?.coverageScore)))),
+    overallScore: parseScore(formation?.overallScore),
+    meanCoverage: mean(groups.map((group) => parseScore(group.explanation?.coverageScore))),
+    weakEvidenceComplete: groups.length > 0 && groups.every((group) => Array.isArray(group.explanation?.weakCompetencies)),
     groupsWithWeakSpots: groups.filter((group) => (group.explanation?.weakCompetencies ?? []).length > 0).length,
     weakCompetencies: [...weak.entries()]
       .map(([name, groupCount]) => ({ name, groupCount }))
@@ -48,6 +55,21 @@ export function compareStudentSets(first, second) {
     same: a.size === b.size && [...a].every((id) => b.has(id)),
     onlyInFirst: [...a].filter((id) => !b.has(id)),
     onlyInSecond: [...b].filter((id) => !a.has(id)),
+  }
+}
+
+// Differences are meaningful only for matching cohorts; objective scores also need the same strategy.
+export function comparisonPermissions(first, second) {
+  const sameSelected = compareStudentSets(first, second).same
+  const assigned = (formation) => new Set((formation?.groups ?? []).flatMap((group) => (group.studentIds ?? []).map(String)))
+  const a = assigned(first)
+  const b = assigned(second)
+  const sameAssigned = a.size > 0 && a.size === b.size && [...a].every((id) => b.has(id))
+  const coverage = sameSelected && sameAssigned
+  const strategy = first?.strategy
+  return {
+    coverage,
+    objective: coverage && ['COMPLEMENTARY', 'SIMILAR'].includes(strategy) && strategy === second?.strategy,
   }
 }
 
