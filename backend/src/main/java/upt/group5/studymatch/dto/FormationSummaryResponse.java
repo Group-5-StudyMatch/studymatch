@@ -12,6 +12,9 @@ public class FormationSummaryResponse {
     private final LocalDateTime createdAt;
     private final Long createdBy;
 
+    // display name of the creator, null when it is unknown
+    private final String createdByName;
+
     // stores the number of selected students
     private final int selectedStudentCount;
 
@@ -34,11 +37,36 @@ public class FormationSummaryResponse {
             int excludedStudentCount,
             int groupCount) {
 
+        this(
+                id,
+                name,
+                strategy,
+                createdAt,
+                createdBy,
+                selectedStudentCount,
+                excludedStudentCount,
+                groupCount,
+                null
+        );
+    }
+
+    public FormationSummaryResponse(
+            Long id,
+            String name,
+            FormationStrategy strategy,
+            LocalDateTime createdAt,
+            Long createdBy,
+            int selectedStudentCount,
+            int excludedStudentCount,
+            int groupCount,
+            String createdByName) {
+
         this.id = id;
         this.name = name;
         this.strategy = strategy;
         this.createdAt = createdAt;
         this.createdBy = createdBy;
+        this.createdByName = createdByName;
         this.selectedStudentCount = selectedStudentCount;
         this.excludedStudentCount = excludedStudentCount;
         this.groupCount = groupCount;
@@ -63,6 +91,10 @@ public class FormationSummaryResponse {
 
     public Long getCreatedBy() {
         return createdBy;
+    }
+
+    public String getCreatedByName() {
+        return createdByName;
     }
 
     public int getSelectedStudentCount() {

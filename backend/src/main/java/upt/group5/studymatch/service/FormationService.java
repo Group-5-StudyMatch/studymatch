@@ -325,6 +325,9 @@ public class FormationService {
         List<FormationSummaryResponse> responses =
                 new ArrayList<>();
 
+        // creator names are read once for all formations
+        Map<Long, String> creatorNames = findCreatorNames(formations);
+        
         for (Formation formation : formations) {
 
             Long formationId = formation.getId();
@@ -355,12 +358,30 @@ public class FormationService {
                             formation.getCreatedBy(),
                             selectedStudents.size(),
                             excludedCount,
-                            groups.size()
+                            groups.size(),
+                            creatorNames.get(formation.getCreatedBy())
                     )
             );
         }
 
         return responses;
+    }
+
+        // maps the creator ids of the formations to the creators' display names
+    private Map<Long, String> findCreatorNames(List<Formation> formations) {
+        Set<Long> creatorIds = new HashSet<>();
+        for (Formation formation : formations) {
+            if (formation.getCreatedBy() != null) {
+                creatorIds.add(formation.getCreatedBy());
+            }
+        }
+        Map<Long, String> names = new HashMap<>();
+        for (User user : userRepository.findAllById(creatorIds)) {
+            // users without a name are shown by email
+            String name = user.getName();
+            names.put(user.getId(), name == null || name.isBlank() ? user.getEmail() : name);
+        }
+        return names;
     }
 
     // retrieves a specific formation with its groups and members
