@@ -20,6 +20,7 @@ import Onboarding from './pages/Onboarding'
 import Portfolio from './pages/Portfolio'
 import Goals from './pages/Goals'
 import UserManagement from './pages/UserManagement'
+import Dashboard from './pages/Dashboard'
 import NotFound from './pages/NotFound'
 import RequireRole from './components/RequireRole'
 import RequireOnboarding from './components/RequireOnboarding'
@@ -88,6 +89,7 @@ if (sessionError) {
       <Route element={
         <RequireRole roles={['ADMIN', 'TEACHER']} />
       }>
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/students" element={<StudentList />} />
         <Route path="/academic-skills" element={<CourseSkillManagement />} />
         <Route path="/formations" element={<FormationHistory />} />

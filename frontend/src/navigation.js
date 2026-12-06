@@ -14,7 +14,7 @@ import DescriptionIcon from '@mui/icons-material/Description'
 // Rule: never show a link to a screen that does not exist yet.
 // When a screen is built, change its `ready` to true.
 const NAV_ITEMS = [
-  { label: 'Dashboard', to: '/dashboard', icon: DashboardIcon, roles: ['ADMIN', 'TEACHER'], ready: false },
+  { label: 'Dashboard', to: '/dashboard', icon: DashboardIcon, roles: ['ADMIN', 'TEACHER'], ready: true },
   { label: 'Users', to: '/admin/users', icon: ManageAccountsIcon, roles: ['ADMIN'], ready: true },
   { label: 'Academic management', to: '/admin/academics', icon: SchoolIcon, roles: ['ADMIN'], ready: true },
   { label: 'Students', to: '/students', icon: PeopleIcon, roles: ['ADMIN', 'TEACHER'], ready: true },
