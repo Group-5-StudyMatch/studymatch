@@ -27,6 +27,7 @@ import RequireOnboarding from './components/RequireOnboarding'
 import Forbidden from './pages/Forbidden'
 import FormationHistory from './pages/FormationHistory'
 import FormationDetail from './pages/FormationDetail'
+import FormationCompare from './pages/FormationCompare'
 import FormationWizard from './pages/FormationWizard'
 import AcademicManagement from './pages/AcademicManagement'
 import CourseSkillManagement from './pages/CourseSkillManagement'
@@ -94,6 +95,7 @@ if (sessionError) {
         <Route path="/academic-skills" element={<CourseSkillManagement />} />
         <Route path="/formations" element={<FormationHistory />} />
         <Route path="/formations/new" element={<FormationWizard />} />
+        <Route path="/formations/compare" element={<FormationCompare />} />
         <Route path="/formations/:id" element={<FormationDetail />} />
         <Route path="/students/:id/history" element={<AcademicHistory />} />
         <Route path="/students/:id/profile" element={<StudentProfile />} />

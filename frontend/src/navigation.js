@@ -44,6 +44,7 @@ const LABELS = {
   activities: 'My activities',
   portfolio: 'Portfolio',
   formations: 'Formations',
+  compare: 'Compare formations',
   dashboard: 'Dashboard',
   users: 'Users',
   academics: 'Academic management',
