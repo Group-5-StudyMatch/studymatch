@@ -1,15 +1,13 @@
 import { useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Alert, Box, Button, Checkbox, CircularProgress, Divider, FormControlLabel,
   Paper, Radio, RadioGroup, Stack, TextField, Typography,
 } from '@mui/material'
 import { useFetch } from '../hooks/useFetch'
 import { getStudents } from '../api/studentApi'
-import { generateFormation } from '../api/formationApi'
-import { isFormationResult } from '../utils/formationResults'
-import FormationResults from './FormationResults'
-import { estimateGroupSizes, filterFormationStudents } from '../utils/formationWizard'
+import { createFormation, generateFormation, getFormation, getFormationEligibility } from '../api/formationApi'
+import { filterFormationStudents, submitFormation, summarizeEligibility } from '../utils/formationWizard'
 
 const STEPS = ['Participants', 'Matching strategy', 'Review']
 const STRATEGIES = [
@@ -19,25 +17,35 @@ const STRATEGIES = [
 const fieldSx = { '& .MuiOutlinedInput-notchedOutline': { background: 'transparent' } }
 
 export default function FormationWizard() {
+  const navigate = useNavigate()
+  const [name, setName] = useState('')
   const { data, error, loading, reload } = useFetch(getStudents)
+  const eligibility = useFetch(getFormationEligibility)
+  const eligibilityReady = Array.isArray(eligibility.data) && !eligibility.loading && !eligibility.error
+  const eligibleIds = Array.isArray(eligibility.data) ? eligibility.data : []
+  const eligibleSet = new Set(eligibleIds.map(String))
   const students = useMemo(() => Array.isArray(data) ? data : [], [data])
   const [step, setStep] = useState(0)
   const [query, setQuery] = useState('')
+  const [courseFilter, setCourseFilter] = useState('ALL')
   const [selected, setSelected] = useState([])
   const [strategy, setStrategy] = useState('COMPLEMENTARY')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(null)
-  const [result, setResult] = useState(null)
+  const draft = useRef({ key: null, id: null })
   const heading = useRef(null)
   const inFlight = useRef(false)
-  const visible = filterFormationStudents(students, query)
+  const courses = [...new Map(students.filter(s => s.courseId != null).map(s => [String(s.courseId), s.courseName])).entries()]
+  const cohort = students.filter(s => courseFilter === 'ALL' || (courseFilter === 'NONE' ? s.courseId == null : String(s.courseId) === courseFilter))
+  const visible = filterFormationStudents(cohort, query)
   const selectedSet = new Set(selected)
   const participants = students.filter((student) => selectedSet.has(student.id))
   const selectedIds = participants.map((student) => student.id)
   const allVisibleSelected = visible.length > 0 && visible.every((student) => selectedSet.has(student.id))
   const someVisibleSelected = visible.some((student) => selectedSet.has(student.id))
-  const sizes = estimateGroupSizes(participants.length)
-  const canContinue = participants.length >= 4 && !error && !loading && Array.isArray(data)
+  const { eligibleCount, excludedCount, sizes } = summarizeEligibility(participants, eligibleIds)
+  const canContinue = name.trim().length > 0 && name.trim().length <= 255 && eligibilityReady && sizes !== null && !error && !loading && Array.isArray(data)
+  const mixedCourses = new Set(participants.map(s => s.courseId ?? 'unassigned')).size > 1
   const chosenStrategy = STRATEGIES.find((item) => item.value === strategy)
 
   function changeStep(next) {
@@ -58,18 +66,20 @@ export default function FormationWizard() {
   }
 
   async function submit() {
-    if (!canContinue || inFlight.current || result) return
+    if (!canContinue || mixedCourses || inFlight.current) return
     inFlight.current = true
     setSubmitting(true)
     setSubmitError(null)
     try {
-      const response = await generateFormation(selectedIds, strategy)
-      if (!isFormationResult(response.data)) {
-        throw new Error('The server returned an unexpected formation response. Check whether a formation was created before trying again.')
-      }
-      setResult({ data: response.data, participants: [...participants] })
+      const formation = await submitFormation(
+        { name: name.trim(), strategy, studentIds: selectedIds },
+        draft.current,
+        { createFormation, generateFormation, getFormation },
+      )
+      navigate(`/formations/${formation.id}`, { replace: true })
     } catch (failure) {
       const status = failure.response?.status
+      eligibility.reload()
       setSubmitError(status === 404 || status === 405
         ? 'The formation endpoint is unavailable or a selected student no longer exists. Check the backend configuration and student list.'
         : failure.response?.data?.message || failure.message || 'Could not generate the formation.')
@@ -77,19 +87,6 @@ export default function FormationWizard() {
       setSubmitting(false)
       inFlight.current = false
     }
-  }
-
-  function startAnotherFormation() {
-    setResult(null)
-    setSelected([])
-    setQuery('')
-    setStrategy('COMPLEMENTARY')
-    setStep(0)
-    setSubmitError(null)
-  }
-
-  if (result) {
-    return <FormationResults result={result.data} participants={result.participants} onNewFormation={startAnotherFormation} />
   }
 
   return (
@@ -112,10 +109,17 @@ export default function FormationWizard() {
             <Stack spacing={2}>
               {step === 0 && <>
                 <Typography variant="h5" component="h3">Select participants</Typography>
-                <Typography variant="body2" color="text.secondary">Choose at least four students. Eligibility is checked by the matching service when you generate the formation.</Typography>
+                <TextField label="Formation name" required fullWidth value={name} onChange={(event) => setName(event.target.value)} slotProps={{ htmlInput: { maxLength: 255 } }} helperText="Give this formation a recognizable name." />
+                <Typography variant="body2" color="text.secondary">Choose enough eligible students to form groups of four or five. Ineligible selections are excluded by the matching service.</Typography>
+                {eligibility.error ? <Alert severity="error" action={<Button onClick={eligibility.reload}>Retry</Button>}>{eligibility.error}</Alert> : !eligibilityReady ? <Alert severity="info">Checking student eligibility…</Alert> : null}
                 {loading || (data == null && !error) ? <Stack direction="row" spacing={1} alignItems="center"><CircularProgress size={20} /><Typography role="status">Loading students…</Typography></Stack> : error || !Array.isArray(data) ? (
                   <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error || 'Unexpected student list response.'}</Alert>
                 ) : students.length === 0 ? <Alert severity="info">There are no students available.</Alert> : <>
+                  <TextField select label="Filter by course" value={courseFilter} onChange={(event) => { setCourseFilter(event.target.value); setSelected([]) }} slotProps={{ select: { native: true } }} fullWidth size="small">
+                    <option value="ALL">All available students</option>
+                    {courses.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                    {students.some(s => s.courseId == null) && <option value="NONE">Not enrolled</option>}
+                  </TextField>
                   <TextField type="search" label="Search students" value={query} onChange={(event) => setQuery(event.target.value)} fullWidth size="small" sx={fieldSx} />
                   <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} justifyContent="space-between">
                     <FormControlLabel control={<Checkbox checked={allVisibleSelected} indeterminate={someVisibleSelected && !allVisibleSelected} onChange={toggleVisible} disabled={visible.length === 0} />} label={`Select visible (${visible.length})`} />
@@ -124,7 +128,7 @@ export default function FormationWizard() {
                   <Box sx={{ maxHeight: 420, overflowY: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
                     {visible.length === 0 ? <Typography sx={{ p: 2 }} color="text.secondary">No matching students.</Typography> : visible.map((student) => (
                       <Box key={student.id} sx={{ px: 1, py: 0.5, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}>
-                        <FormControlLabel sx={{ m: 0, width: '100%', '& .MuiFormControlLabel-label': { minWidth: 0, overflowWrap: 'anywhere' } }} control={<Checkbox checked={selectedSet.has(student.id)} onChange={() => toggle(student.id)} />} label={<Box component="span" sx={{ display: 'block' }}><Typography component="span" display="block" variant="body2" fontWeight={600}>{student.name}</Typography><Typography component="span" display="block" variant="caption" color="text.secondary">{student.institutionalNumber}</Typography></Box>} />
+                        <FormControlLabel sx={{ m: 0, width: '100%', '& .MuiFormControlLabel-label': { minWidth: 0, overflowWrap: 'anywhere' } }} control={<Checkbox checked={selectedSet.has(student.id)} onChange={() => toggle(student.id)} />} label={<Box component="span" sx={{ display: 'block' }}><Typography component="span" display="block" variant="body2" fontWeight={600}>{student.name}</Typography><Typography component="span" display="block" variant="caption" color="text.secondary">{student.institutionalNumber}{eligibilityReady && (eligibleSet.has(String(student.id)) ? ' · Eligible' : ' · Missing academic records or completed onboarding')}</Typography></Box>} />
                       </Box>
                     ))}
                   </Box>
@@ -145,22 +149,24 @@ export default function FormationWizard() {
               </>}
               {step === 2 && <>
                 <Typography variant="h5" component="h3">Review formation</Typography>
-                <Typography variant="body2" color="text.secondary">Confirm the selected cohort and strategy. Students without sufficient evidence may be excluded by the server.</Typography>
+                <Typography variant="body2" color="text.secondary">Confirm the selected cohort and strategy. Eligibility is checked again by the server during generation.</Typography>
                 <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-                  <Box><Typography variant="caption" color="text.secondary">PARTICIPANTS</Typography><Typography variant="h5">{participants.length}</Typography></Box>
+                  <Box><Typography variant="caption" color="text.secondary">PARTICIPANTS</Typography><Typography variant="h5">{participants.length}</Typography><Typography variant="caption">{eligibleCount} eligible · {excludedCount} to exclude</Typography></Box>
                   <Box><Typography variant="caption" color="text.secondary">STRATEGY</Typography><Typography fontWeight={600}>{chosenStrategy.title}</Typography></Box>
                 </Box>
+                <Box><Typography variant="caption" color="text.secondary">FORMATION NAME</Typography><Typography fontWeight={600} sx={{ overflowWrap: 'anywhere' }}>{name.trim()}</Typography></Box>
                 <Divider />
                 <Typography variant="h6" component="h4">Selected students</Typography>
                 <Box component="ul" sx={{ pl: 2.5, m: 0, maxHeight: 220, overflowY: 'auto' }}>
                   {participants.map((student) => <Typography component="li" variant="body2" key={student.id} sx={{ py: 0.4, overflowWrap: 'anywhere' }}>{student.name} · {student.institutionalNumber}</Typography>)}
                 </Box>
-                {submitError && <Alert severity="error" sx={{ overflowWrap: 'anywhere' }}>{submitError}</Alert>}
+                {submitError && <Alert severity="error" sx={{ overflowWrap: 'anywhere' }}>{submitError} If a draft was created, retrying the same selection and name reuses it.</Alert>}
               </>}
+              {mixedCourses && <Alert severity="warning">Choose students from a single course.</Alert>}
               <Divider />
               <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1}>
                 {step === 0 ? <Button component={Link} to="/formations" variant="outlined">Cancel</Button> : <Button onClick={() => changeStep(step - 1)} disabled={submitting} variant="outlined">Back</Button>}
-                {step < 2 ? <Button variant="contained" disabled={!canContinue} onClick={() => changeStep(step + 1)}>Continue</Button> : <Button variant="contained" disabled={!canContinue || submitting} onClick={submit} startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : undefined}>{submitting ? 'Generating…' : 'Generate formation'}</Button>}
+                {step < 2 ? <Button variant="contained" disabled={!canContinue || mixedCourses} onClick={() => changeStep(step + 1)}>Continue</Button> : <Button variant="contained" disabled={!canContinue || mixedCourses || submitting} onClick={submit} startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : undefined}>{submitting ? 'Generating…' : 'Generate formation'}</Button>}
               </Stack>
             </Stack>
           </Paper>
@@ -169,10 +175,10 @@ export default function FormationWizard() {
               <Typography variant="overline" color="text.secondary">Formation brief</Typography>
               <Box><Typography variant="h4" color="primary.dark">{participants.length}</Typography><Typography variant="body2" color="text.secondary">students selected</Typography></Box>
               <Divider />
-              <Typography variant="body2" fontWeight={600}>Estimated distribution</Typography>
-              {sizes ? <><Typography variant="h6">{sizes.length} {sizes.length === 1 ? 'group' : 'groups'}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{sizes.join(' + ')}</Typography></> : <Typography variant="body2" color="text.secondary">{participants.length < 4 ? 'Select at least four students.' : 'The selected total cannot be split into groups of four or five.'}</Typography>}
-              <Typography variant="caption" color="text.secondary">Estimate assumes every selected student is eligible. The server determines the final distribution.</Typography>
-              {participants.length >= 4 && !sizes && <Alert severity="warning">Generation may be rejected unless the eligible count permits balanced groups.</Alert>}
+              <Typography variant="body2" fontWeight={600}>Eligible distribution</Typography>
+              {eligibilityReady && sizes ? <><Typography variant="h6">{sizes.length} {sizes.length === 1 ? 'group' : 'groups'}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{sizes.join(' + ')}</Typography></> : <Typography variant="body2" color="text.secondary">{!eligibilityReady ? 'Waiting for eligibility data.' : eligibleCount < 4 ? 'Select at least four eligible students.' : 'The eligible total cannot be split into groups of four or five.'}</Typography>}
+              <Typography variant="caption" color="text.secondary">{eligibilityReady ? `${eligibleCount} eligible · ${excludedCount} selected without sufficient evidence` : "Eligibility is not yet available."}. The server rechecks eligibility when generating.</Typography>
+              {eligibilityReady && participants.length > 0 && !sizes && <Alert severity="warning">Change the selection to obtain a valid eligible count before continuing.</Alert>}
               <Divider />
               <Typography variant="body2" fontWeight={600}>Matching objective</Typography>
               <Typography variant="body2" color="text.secondary">{chosenStrategy.title}</Typography>

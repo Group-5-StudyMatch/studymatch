@@ -19,6 +19,9 @@ import upt.group5.studymatch.service.GroupAdjustmentService;
 @RequestMapping("/api/formations/{formationId}/groups")
 public class GroupAdjustmentController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private upt.group5.studymatch.service.AcademicScopeService academicScope;
+
     private final GroupAdjustmentService adjustmentService;
 
     public GroupAdjustmentController(GroupAdjustmentService adjustmentService) {
@@ -31,6 +34,7 @@ public class GroupAdjustmentController {
             @PathVariable("formationId") Long formationId,
             @Valid @RequestBody MoveStudentRequest request) {
 
+        academicScope.requireFormation(formationId);
         return ResponseEntity.ok(
                 adjustmentService.moveStudent(formationId, request));
     }
@@ -41,6 +45,7 @@ public class GroupAdjustmentController {
             @PathVariable("formationId") Long formationId,
             @Valid @RequestBody SwapStudentsRequest request) {
 
+        academicScope.requireFormation(formationId);
         return ResponseEntity.ok(
                 adjustmentService.swapStudents(formationId, request));
     }

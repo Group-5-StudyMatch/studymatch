@@ -12,9 +12,12 @@ import upt.group5.studymatch.repository.UserRepository;
 public class StudentAuthorizationService {
 
     private final UserRepository userRepository;
+    private final upt.group5.studymatch.service.AcademicScopeService academicScope;
 
-    public StudentAuthorizationService(UserRepository userRepository) {
+    public StudentAuthorizationService(UserRepository userRepository,
+            upt.group5.studymatch.service.AcademicScopeService academicScope) {
         this.userRepository = userRepository;
+        this.academicScope = academicScope;
     }
 
     @Transactional(readOnly = true)
@@ -32,10 +35,8 @@ public class StudentAuthorizationService {
             return false;
         }
 
-        // admins and teachers can access any student
-        if (user.getRole() == Role.ADMIN || user.getRole() == Role.TEACHER) {
-            return true;
-        }
+        if (user.getRole() == Role.ADMIN) return true;
+        if (user.getRole() == Role.TEACHER) return academicScope.canSee(user, studentId);
 
         // students can only access their own records
         return user.getRole() == Role.STUDENT

@@ -34,6 +34,9 @@ import upt.group5.studymatch.service.StudentService;
 @RequestMapping("/api/students")
 public class StudentController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private upt.group5.studymatch.service.AcademicScopeService academicScope;
+
     private final StudentService studentService;
     private final Validator validator;
 
@@ -65,7 +68,7 @@ public class StudentController {
     // get all students
     @GetMapping
     public List<StudentResponseDTO> getAllStudents() {
-        return studentService.getAllStudents()
+        return (upt.group5.studymatch.service.AcademicScopeService.isTeacher() ? academicScope.visibleStudents(studentService.getAllStudents()) : studentService.getAllStudents())
             .stream()
             .map(this::toDTO)
             .collect(Collectors.toList());
@@ -197,11 +200,9 @@ public class StudentController {
 
     // convert student to response dto
     private StudentResponseDTO toDTO(Student student) {
-        return new StudentResponseDTO(
-            student.getId(),
-            student.getInstitutionalNumber(),
-            student.getName(),
-            student.getEmail()
-        );
+        StudentResponseDTO dto = new StudentResponseDTO(
+            student.getId(), student.getInstitutionalNumber(), student.getName(), student.getEmail());
+        if (student.getCourse() != null) dto.setCourse(student.getCourse().getId(), student.getCourse().getName());
+        return dto;
     }
 }

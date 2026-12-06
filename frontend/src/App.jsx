@@ -27,6 +27,7 @@ import Forbidden from './pages/Forbidden'
 import FormationHistory from './pages/FormationHistory'
 import FormationDetail from './pages/FormationDetail'
 import FormationWizard from './pages/FormationWizard'
+import AcademicManagement from './pages/AcademicManagement'
 
 
 // the main app component 
@@ -97,6 +98,7 @@ if (sessionError) {
       {/* Administrator-only routes */}
       <Route element={<RequireRole roles={['ADMIN']} />}>
         <Route path="/admin/users" element={<UserManagement />} />
+        <Route path="/admin/academics" element={<AcademicManagement />} />
         <Route path="/students/new" element={<StudentForm />} />
         <Route path="/students/:id/edit" element={<StudentForm />} />
       </Route>

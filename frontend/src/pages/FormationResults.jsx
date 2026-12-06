@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Box, Button, Divider, Paper, Stack, Typography } from '@mui/material'
 import { buildFormationReport, formatScore } from '../utils/formationResults'
+import { formatDateTime } from '../utils/formationHistory'
 
 const number = value => String(value).padStart(2, '0')
 const panel = { p: { xs: 2, sm: 3 }, minWidth: 0, borderRadius: '8px' }
@@ -18,7 +19,7 @@ function Metric({ label, value, detail }) {
 function StudentName({ student }) {
   return <Box sx={{ minWidth: 0 }}>
     {student.known ? <Typography component={Link} to={`/students/${student.id}/profile`} target="_blank" rel="noopener noreferrer" title="Open student profile in a new tab" variant="body2" sx={{ ...wrap, color: 'primary.dark', fontWeight: 600, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>{student.name}</Typography> : <Typography variant="body2" sx={wrap}>{student.name}</Typography>}
-    {student.institutionalNumber != null && <Typography variant="caption" display="block" color="text.secondary" sx={wrap}>{student.institutionalNumber}</Typography>}
+    {student.institutionalNumber != null && <Typography variant="caption" display="block" color="text.secondary" sx={{ ...wrap, display: 'block' }}>{student.institutionalNumber}</Typography>}
   </Box>
 }
 
@@ -86,7 +87,8 @@ export default function FormationResults({ result, participants, onNewFormation,
   return <Stack spacing={2.5} sx={{ maxWidth: 1120, mx: 'auto', minWidth: 0 }}>
     <Box>
       <Typography variant="overline" color="primary.dark" sx={{ letterSpacing: '0.1em' }}>Academic collaboration / Formation report</Typography>
-      <Typography variant="h4" component="h2" tabIndex={-1} ref={heading} sx={{ mt: 0.5 }}>Formation results</Typography>
+      <Typography variant="h4" component="h2" tabIndex={-1} ref={heading} sx={{ mt: 0.5, overflowWrap: 'anywhere' }}>{result.name || 'Formation results'}</Typography>
+      {result.createdAt && <Typography variant="caption" color="text.secondary">Created {formatDateTime(result.createdAt)}</Typography>}
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{report.strategy} strategy · {report.scoreLabel}. Review the composition and evidence before using the groups.</Typography>
     </Box>
     <Paper variant="outlined" sx={{ ...panel, borderTop: '3px solid', borderTopColor: 'primary.dark' }}>
@@ -97,7 +99,7 @@ export default function FormationResults({ result, participants, onNewFormation,
         <Metric label="Excluded students" value={report.exclusionDataAvailable ? report.exclusions.length : '—'} />
       </Box>
     </Paper>
-        <Typography variant="caption" color="text.secondary">{saved ? 'This saved formation was loaded from the formation history; the matching was not run again. Detailed competency explanations are only available right after a formation is generated.' : 'This report uses the current generation response. Leaving or refreshing this screen discards the current view. Student profile links open in a new tab.'} {saved && 'Student profile links open in a new tab.'}</Typography>
+        <Typography variant="caption" color="text.secondary">{saved ? 'This saved formation was loaded from the formation history; the matching was not run again. Competency explanations are calculated using current student data; saved matching scores reflect the last generation or adjustment.' : 'This report uses the current generation response. Leaving or refreshing this screen discards the current view. Student profile links open in a new tab.'} {saved && 'Student profile links open in a new tab.'}</Typography>
     {group ? <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '230px minmax(0, 1fr)' }, alignItems: 'start', gap: 2 }}>
       <Paper variant="outlined" sx={{ ...panel, p: 2 }}>
         <Typography variant="overline" color="text.secondary">Group index</Typography>
