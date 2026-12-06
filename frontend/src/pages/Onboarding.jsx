@@ -278,7 +278,7 @@ export default function Onboarding() {
         </Stack>
       )}
 
-      <Stack direction="row" spacing={2} justifyContent="space-between">
+      <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between' }}>
         <Button
           variant="outlined"
           onClick={() => setStep((s) => s - 1)}

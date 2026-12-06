@@ -24,7 +24,7 @@ export default function Forbidden() {
         Your account does not have permission to access this page.
       </Typography>
 
-      <Stack spacing={2} alignItems="center">
+      <Stack spacing={2} sx={{ alignItems: 'center' }}>
         <Button
           variant="contained"
           component={RouterLink}

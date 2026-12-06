@@ -35,7 +35,7 @@ function UnitWeights({ unit, skills }) {
       const existing = mappings.data.find(m => m.skillId === skill.id)
       const raw = values[skill.id] ?? String(existing?.weight ?? '0')
       const valid = raw.trim() !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0 && Number(raw) <= 1
-      return <Stack key={skill.id} direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
+      return <Stack key={skill.id} direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
         <Typography sx={{ flex: 1 }}>{skill.name}</Typography>
         <TextField type="number" size="small" label={`${skill.name} weight`} value={raw}
           onChange={e => setValues(prev => ({ ...prev, [skill.id]: e.target.value }))}

@@ -120,11 +120,11 @@ export default function FormationWizard() {
                 )}
                 <Typography variant="body2" color="text.secondary">Choose enough eligible students to form groups of four or five. Ineligible selections are excluded by the matching service.</Typography>
                 {eligibility.error ? <Alert severity="error" action={<Button onClick={eligibility.reload}>Retry</Button>}>{eligibility.error}</Alert> : !eligibilityReady ? <Alert severity="info">Checking student eligibility…</Alert> : null}
-                {loading || (data == null && !error) ? <Stack direction="row" spacing={1} alignItems="center"><CircularProgress size={20} /><Typography role="status">Loading students…</Typography></Stack> : error || !Array.isArray(data) ? (
+                {loading || (data == null && !error) ? <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><CircularProgress size={20} /><Typography role="status">Loading students…</Typography></Stack> : error || !Array.isArray(data) ? (
                   <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error || 'Unexpected student list response.'}</Alert>
                 ) : students.length === 0 ? <Alert severity="info">There are no students available.</Alert> : <>
                   <TextField type="search" label="Search students" value={query} onChange={(event) => setQuery(event.target.value)} fullWidth size="small" sx={fieldSx} />
-                  <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} justifyContent="space-between">
+                  <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
                     <FormControlLabel control={<Checkbox checked={allVisibleSelected} indeterminate={someVisibleSelected && !allVisibleSelected} onChange={toggleVisible} disabled={visible.length === 0} />} label={`Select visible (${visible.length})`} />
                     <Button size="small" disabled={!selected.length} onClick={() => setSelected([])}>Clear selection</Button>
                   </Stack>
@@ -168,7 +168,7 @@ export default function FormationWizard() {
               </>}
               {mixedCourses && <Alert severity="warning">Choose students from a single course.</Alert>}
               <Divider />
-              <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between' }}>
                 {step === 0 ? <Button component={Link} to="/formations" variant="outlined">Cancel</Button> : <Button onClick={() => changeStep(step - 1)} disabled={submitting} variant="outlined">Back</Button>}
                 {step < 2 ? <Button variant="contained" disabled={!canContinue || mixedCourses} onClick={() => changeStep(step + 1)}>Continue</Button> : <Button variant="contained" disabled={!canContinue || mixedCourses || submitting} onClick={submit} startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : undefined}>{submitting ? 'Generating…' : 'Generate formation'}</Button>}
               </Stack>

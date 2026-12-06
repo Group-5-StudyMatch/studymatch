@@ -71,7 +71,7 @@ function FormationDetailContent({ id }) {
     <Stack spacing={2.5} sx={{ minWidth: 0 }}>
       <Paper variant="outlined" sx={{ p: 2.5 }}>
         <Stack spacing={1.5}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} justifyContent="space-between">
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
             <Typography fontWeight={600}>{project.courseUnitName || 'Unclassified project'}</Typography>
             <Chip size="small" label={project.completedAt ? 'Completed' : project.generated ? 'Active' : 'Draft'} color={project.completedAt ? 'default' : project.generated ? 'success' : 'warning'} />
           </Stack>
