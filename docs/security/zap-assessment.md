@@ -1,6 +1,6 @@
 # OWASP ZAP security assessment (Q5)
 
-This document summarises an OWASP ZAP assessment of StudyMatch. The full ZAP export is [`zap-report.html`](zap-report.html) in this folder.
+This document summarises an OWASP ZAP assessment of StudyMatch. The full ZAP export is [`zap-report.md`](zap-report.md) in this folder.
 
 ## Scope and environment
 
