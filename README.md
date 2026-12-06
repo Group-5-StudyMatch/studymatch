@@ -154,7 +154,7 @@ node --test     # unit tests in frontend/tests
 - [`docs/academic-management.md`](docs/academic-management.md) and [`docs/course-competencies.md`](docs/course-competencies.md): degrees, teaching assignments and competency catalogues
 - [`docs/student-workspace.md`](docs/student-workspace.md): student workspace and group messages
 - [`docs/postman/`](docs/postman): Postman collection for the main API endpoints
-- [`docs/quality/`](docs/quality): JaCoCo and SonarQube baselines and quality improvements
+- [`docs/quality/`](docs/quality): JaCoCo and SonarQube baselines and quality improvements; [consolidated Sprint 3 quality summary](docs/quality/quality-summary.md)
 - [`docs/performance/`](docs/performance): JMeter baseline and load tests
 - [`docs/security/`](docs/security): manual security tests and OWASP ZAP assessment
 - [`docs/ux-review.md`](docs/ux-review.md) and [`docs/demo-rehearsal.md`](docs/demo-rehearsal.md): UX review and demo plan
