@@ -18,11 +18,14 @@ import AcademicHistory from './pages/AcademicHistory'
 import StudentProfile from './pages/StudentProfile'
 import Onboarding from './pages/Onboarding'
 import Portfolio from './pages/Portfolio'
+import Goals from './pages/Goals'
+import UserManagement from './pages/UserManagement'
 import NotFound from './pages/NotFound'
 import RequireRole from './components/RequireRole'
 import RequireOnboarding from './components/RequireOnboarding'
 import Forbidden from './pages/Forbidden'
-import FormationStart from './pages/FormationStart'
+import FormationHistory from './pages/FormationHistory'
+import FormationDetail from './pages/FormationDetail'
 import FormationWizard from './pages/FormationWizard'
 
 
@@ -84,14 +87,16 @@ if (sessionError) {
         <RequireRole roles={['ADMIN', 'TEACHER']} />
       }>
         <Route path="/students" element={<StudentList />} />
-        <Route path="/formations" element={<FormationStart />} />
+        <Route path="/formations" element={<FormationHistory />} />
         <Route path="/formations/new" element={<FormationWizard />} />
+        <Route path="/formations/:id" element={<FormationDetail />} />
         <Route path="/students/:id/history" element={<AcademicHistory />} />
         <Route path="/students/:id/profile" element={<StudentProfile />} />
       </Route>
 
       {/* Administrator-only routes */}
       <Route element={<RequireRole roles={['ADMIN']} />}>
+        <Route path="/admin/users" element={<UserManagement />} />
         <Route path="/students/new" element={<StudentForm />} />
         <Route path="/students/:id/edit" element={<StudentForm />} />
       </Route>
@@ -122,6 +127,23 @@ if (sessionError) {
         element={
           <RequireRole roles={['STUDENT']}>
             <Portfolio />
+          </RequireRole>
+        }
+      />
+      {/* Goals: staff can open any student, a student only their own */}
+      <Route
+        path="/students/:id/goals"
+        element={
+          <RequireRole roles={['ADMIN', 'TEACHER', 'STUDENT']} ownStudent>
+            <Goals />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/me/goals"
+        element={
+          <RequireRole roles={['STUDENT']}>
+            <Goals />
           </RequireRole>
         }
       />
