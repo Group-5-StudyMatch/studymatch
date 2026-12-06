@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { estimateGroupSizes, filterFormationStudents, submitFormation } from '../src/utils/formationWizard.js'
+import { estimateGroupSizes, filterFormationStudents, submitFormation, summarizeEligibility } from '../src/utils/formationWizard.js'
 
 const request = { name: 'Demo groups', strategy: 'COMPLEMENTARY', studentIds: [1, 2, 3, 4] }
 const generated = { id: 8, generated: true, groups: [{ number: 1 }] }
@@ -51,6 +51,12 @@ test('does not generate when creation returns an invalid ID', async () => {
     createFormation: async () => ({ data: {} }),
     generateFormation: async () => assert.fail('Must not generate'),
   }), /valid formation ID/)
+})
+
+test('uses eligible rather than selected count for group sizes', () => {
+  const students = Array.from({ length: 7 }, (_, i) => ({ id: i + 1 }))
+  assert.deepEqual(summarizeEligibility(students, [1, 2, 3, 4, 5, 6]), { eligibleCount: 6, excludedCount: 1, sizes: null })
+  assert.deepEqual(summarizeEligibility(students, ['1', 2, 3, 4, 5]), { eligibleCount: 5, excludedCount: 2, sizes: [5] })
 })
 
 test('matches the backend 4–5 student distribution', () => {

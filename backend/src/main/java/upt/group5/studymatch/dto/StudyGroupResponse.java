@@ -16,16 +16,27 @@ public class StudyGroupResponse {
 
     // stores the ids of the students assigned to the group
     private final List<Long> studentIds;
+    private final GroupExplanation explanation;
 
     public StudyGroupResponse(
             Long id,
             Integer number,
             BigDecimal score,
             List<Long> studentIds) {
+        this(id, number, score, studentIds, null);
+    }
+
+    public StudyGroupResponse(Long id, Integer number, BigDecimal score,
+                              List<Long> studentIds, GroupExplanation explanation) {
         this.id = id;
         this.number = number;
         this.score = score;
         this.studentIds = List.copyOf(studentIds);
+        this.explanation = explanation;
+    }
+
+    public GroupExplanation getExplanation() {
+        return explanation;
     }
 
     public Long getId() {

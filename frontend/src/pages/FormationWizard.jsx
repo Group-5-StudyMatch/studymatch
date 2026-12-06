@@ -6,8 +6,8 @@ import {
 } from '@mui/material'
 import { useFetch } from '../hooks/useFetch'
 import { getStudents } from '../api/studentApi'
-import { createFormation, generateFormation, getFormation } from '../api/formationApi'
-import { estimateGroupSizes, filterFormationStudents, submitFormation } from '../utils/formationWizard'
+import { createFormation, generateFormation, getFormation, getFormationEligibility } from '../api/formationApi'
+import { filterFormationStudents, submitFormation, summarizeEligibility } from '../utils/formationWizard'
 
 const STEPS = ['Participants', 'Matching strategy', 'Review']
 const STRATEGIES = [
@@ -20,6 +20,10 @@ export default function FormationWizard() {
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const { data, error, loading, reload } = useFetch(getStudents)
+  const eligibility = useFetch(getFormationEligibility)
+  const eligibilityReady = Array.isArray(eligibility.data) && !eligibility.loading && !eligibility.error
+  const eligibleIds = Array.isArray(eligibility.data) ? eligibility.data : []
+  const eligibleSet = new Set(eligibleIds.map(String))
   const students = useMemo(() => Array.isArray(data) ? data : [], [data])
   const [step, setStep] = useState(0)
   const [query, setQuery] = useState('')
@@ -36,8 +40,8 @@ export default function FormationWizard() {
   const selectedIds = participants.map((student) => student.id)
   const allVisibleSelected = visible.length > 0 && visible.every((student) => selectedSet.has(student.id))
   const someVisibleSelected = visible.some((student) => selectedSet.has(student.id))
-  const sizes = estimateGroupSizes(participants.length)
-  const canContinue = name.trim().length > 0 && name.trim().length <= 255 && participants.length >= 4 && !error && !loading && Array.isArray(data)
+  const { eligibleCount, excludedCount, sizes } = summarizeEligibility(participants, eligibleIds)
+  const canContinue = name.trim().length > 0 && name.trim().length <= 255 && eligibilityReady && sizes !== null && !error && !loading && Array.isArray(data)
   const chosenStrategy = STRATEGIES.find((item) => item.value === strategy)
 
   function changeStep(next) {
@@ -71,6 +75,7 @@ export default function FormationWizard() {
       navigate(`/formations/${formation.id}`, { replace: true })
     } catch (failure) {
       const status = failure.response?.status
+      eligibility.reload()
       setSubmitError(status === 404 || status === 405
         ? 'The formation endpoint is unavailable or a selected student no longer exists. Check the backend configuration and student list.'
         : failure.response?.data?.message || failure.message || 'Could not generate the formation.')
@@ -101,7 +106,8 @@ export default function FormationWizard() {
               {step === 0 && <>
                 <Typography variant="h5" component="h3">Select participants</Typography>
                 <TextField label="Formation name" required fullWidth value={name} onChange={(event) => setName(event.target.value)} slotProps={{ htmlInput: { maxLength: 255 } }} helperText="Give this formation a recognizable name." />
-                <Typography variant="body2" color="text.secondary">Choose at least four students. Eligibility is checked by the matching service when you generate the formation.</Typography>
+                <Typography variant="body2" color="text.secondary">Choose enough eligible students to form groups of four or five. Ineligible selections are excluded by the matching service.</Typography>
+                {eligibility.error ? <Alert severity="error" action={<Button onClick={eligibility.reload}>Retry</Button>}>{eligibility.error}</Alert> : !eligibilityReady ? <Alert severity="info">Checking student eligibility…</Alert> : null}
                 {loading || (data == null && !error) ? <Stack direction="row" spacing={1} alignItems="center"><CircularProgress size={20} /><Typography role="status">Loading students…</Typography></Stack> : error || !Array.isArray(data) ? (
                   <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error || 'Unexpected student list response.'}</Alert>
                 ) : students.length === 0 ? <Alert severity="info">There are no students available.</Alert> : <>
@@ -113,7 +119,7 @@ export default function FormationWizard() {
                   <Box sx={{ maxHeight: 420, overflowY: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
                     {visible.length === 0 ? <Typography sx={{ p: 2 }} color="text.secondary">No matching students.</Typography> : visible.map((student) => (
                       <Box key={student.id} sx={{ px: 1, py: 0.5, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}>
-                        <FormControlLabel sx={{ m: 0, width: '100%', '& .MuiFormControlLabel-label': { minWidth: 0, overflowWrap: 'anywhere' } }} control={<Checkbox checked={selectedSet.has(student.id)} onChange={() => toggle(student.id)} />} label={<Box component="span" sx={{ display: 'block' }}><Typography component="span" display="block" variant="body2" fontWeight={600}>{student.name}</Typography><Typography component="span" display="block" variant="caption" color="text.secondary">{student.institutionalNumber}</Typography></Box>} />
+                        <FormControlLabel sx={{ m: 0, width: '100%', '& .MuiFormControlLabel-label': { minWidth: 0, overflowWrap: 'anywhere' } }} control={<Checkbox checked={selectedSet.has(student.id)} onChange={() => toggle(student.id)} />} label={<Box component="span" sx={{ display: 'block' }}><Typography component="span" display="block" variant="body2" fontWeight={600}>{student.name}</Typography><Typography component="span" display="block" variant="caption" color="text.secondary">{student.institutionalNumber}{eligibilityReady && (eligibleSet.has(String(student.id)) ? ' · Eligible' : ' · Missing academic records or completed onboarding')}</Typography></Box>} />
                       </Box>
                     ))}
                   </Box>
@@ -134,9 +140,9 @@ export default function FormationWizard() {
               </>}
               {step === 2 && <>
                 <Typography variant="h5" component="h3">Review formation</Typography>
-                <Typography variant="body2" color="text.secondary">Confirm the selected cohort and strategy. Students without sufficient evidence may be excluded by the server.</Typography>
+                <Typography variant="body2" color="text.secondary">Confirm the selected cohort and strategy. Eligibility is checked again by the server during generation.</Typography>
                 <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-                  <Box><Typography variant="caption" color="text.secondary">PARTICIPANTS</Typography><Typography variant="h5">{participants.length}</Typography></Box>
+                  <Box><Typography variant="caption" color="text.secondary">PARTICIPANTS</Typography><Typography variant="h5">{participants.length}</Typography><Typography variant="caption">{eligibleCount} eligible · {excludedCount} to exclude</Typography></Box>
                   <Box><Typography variant="caption" color="text.secondary">STRATEGY</Typography><Typography fontWeight={600}>{chosenStrategy.title}</Typography></Box>
                 </Box>
                 <Box><Typography variant="caption" color="text.secondary">FORMATION NAME</Typography><Typography fontWeight={600} sx={{ overflowWrap: 'anywhere' }}>{name.trim()}</Typography></Box>
@@ -159,10 +165,10 @@ export default function FormationWizard() {
               <Typography variant="overline" color="text.secondary">Formation brief</Typography>
               <Box><Typography variant="h4" color="primary.dark">{participants.length}</Typography><Typography variant="body2" color="text.secondary">students selected</Typography></Box>
               <Divider />
-              <Typography variant="body2" fontWeight={600}>Estimated distribution</Typography>
-              {sizes ? <><Typography variant="h6">{sizes.length} {sizes.length === 1 ? 'group' : 'groups'}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{sizes.join(' + ')}</Typography></> : <Typography variant="body2" color="text.secondary">{participants.length < 4 ? 'Select at least four students.' : 'The selected total cannot be split into groups of four or five.'}</Typography>}
-              <Typography variant="caption" color="text.secondary">Estimate assumes every selected student is eligible. The server determines the final distribution.</Typography>
-              {participants.length >= 4 && !sizes && <Alert severity="warning">Generation may be rejected unless the eligible count permits balanced groups.</Alert>}
+              <Typography variant="body2" fontWeight={600}>Eligible distribution</Typography>
+              {eligibilityReady && sizes ? <><Typography variant="h6">{sizes.length} {sizes.length === 1 ? 'group' : 'groups'}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{sizes.join(' + ')}</Typography></> : <Typography variant="body2" color="text.secondary">{!eligibilityReady ? 'Waiting for eligibility data.' : eligibleCount < 4 ? 'Select at least four eligible students.' : 'The eligible total cannot be split into groups of four or five.'}</Typography>}
+              <Typography variant="caption" color="text.secondary">{eligibilityReady ? `${eligibleCount} eligible · ${excludedCount} selected without sufficient evidence` : "Eligibility is not yet available."}. The server rechecks eligibility when generating.</Typography>
+              {eligibilityReady && participants.length > 0 && !sizes && <Alert severity="warning">Change the selection to obtain a valid eligible count before continuing.</Alert>}
               <Divider />
               <Typography variant="body2" fontWeight={600}>Matching objective</Typography>
               <Typography variant="body2" color="text.secondary">{chosenStrategy.title}</Typography>

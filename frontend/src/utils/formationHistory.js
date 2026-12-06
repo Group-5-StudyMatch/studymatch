@@ -63,7 +63,7 @@ export function savedFormationToResult(formation) {
       groupNumber: group.number,
       studentIds: group.studentIds ?? [],
       score: toNumber(group.score),
-      explanation: null,
+      explanation: group.explanation ?? null,
     })),
     excludedStudentIds: excluded.map((student) => student.studentId),
     exclusions: excluded.map((student) => ({

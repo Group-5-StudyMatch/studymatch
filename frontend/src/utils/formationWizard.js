@@ -34,6 +34,13 @@ export async function submitFormation(request, draft, api) {
   return generated
 }
 
+// Eligibility is authoritative at fetch time; generation still rechecks it.
+export function summarizeEligibility(participants, eligibleIds) {
+  const eligible = new Set(eligibleIds.map(String))
+  const eligibleCount = participants.filter(student => eligible.has(String(student.id))).length
+  return { eligibleCount, excludedCount: participants.length - eligibleCount, sizes: estimateGroupSizes(eligibleCount) }
+}
+
 export function filterFormationStudents(students, query) {
   const search = query.trim().toLowerCase()
   return students.filter((student) =>
