@@ -20,6 +20,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -64,7 +65,7 @@ class UserServiceTest {
     void shouldCreateAdminAccountWithHashedPassword() {
 
         when(passwordEncoder.encode("password123")).thenReturn("HASH");
-        when(userRepository.save(any(User.class)))
+        when(userRepository.saveAndFlush(any(User.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         UserResponseDTO response = service.createUser(
@@ -74,7 +75,7 @@ class UserServiceTest {
         );
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository).save(captor.capture());
+       verify(userRepository).saveAndFlush(captor.capture());
         User saved = captor.getValue();
 
         assertEquals("HASH", saved.getPasswordHash());
@@ -94,7 +95,7 @@ class UserServiceTest {
         when(studentRepository.findById(5L))
                 .thenReturn(Optional.of(student));
         when(passwordEncoder.encode("password123")).thenReturn("HASH");
-        when(userRepository.save(any(User.class)))
+        when(userRepository.saveAndFlush(any(User.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         UserResponseDTO response = service.createUser(
@@ -127,6 +128,48 @@ class UserServiceTest {
     }
 
     @Test
+        void shouldReturn409WhenConcurrentRequestCreatesSameEmail() {
+
+        String email = "ana@studymatch.pt";
+
+        // the email does not exist when the initial check runs
+        when(userRepository.existsByEmail(email))
+                .thenReturn(false);
+
+        when(passwordEncoder.encode("password123"))
+                .thenReturn("HASH");
+
+        // another request creates the account before the insert completes
+        when(userRepository.saveAndFlush(any(User.class)))
+                .thenThrow(new DataIntegrityViolationException(
+                        "Duplicate email"
+                ));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> service.createUser(
+                        new UserCreateRequestDTO(
+                                "Ana",
+                                email,
+                                "password123",
+                                "ADMIN",
+                                null
+                        )
+                )
+        );
+
+        assertEquals(409, exception.getStatusCode().value());
+
+        assertEquals(
+                "A user with this email already exists",
+                exception.getReason()
+        );
+
+        verify(userRepository).existsByEmail(email);
+        verify(userRepository).saveAndFlush(any(User.class));
+        }
+
+    @Test
     void shouldRejectPasswordShorterThanEightCharacters() {
 
         // 7 characters
@@ -145,7 +188,7 @@ class UserServiceTest {
     void shouldAcceptPasswordWithExactlyEightCharacters() {
 
         when(passwordEncoder.encode("12345678")).thenReturn("HASH");
-        when(userRepository.save(any(User.class)))
+       when(userRepository.saveAndFlush(any(User.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         UserResponseDTO response = service.createUser(
@@ -239,7 +282,7 @@ class UserServiceTest {
     void shouldNotExposePasswordOrHashWhenCreatingAUser() throws Exception {
 
         when(passwordEncoder.encode("password123")).thenReturn("SECRET-HASH");
-        when(userRepository.save(any(User.class)))
+        when(userRepository.saveAndFlush(any(User.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         UserResponseDTO response = service.createUser(
@@ -484,8 +527,8 @@ class UserServiceTest {
     @Test
     void shouldAcceptPasswordWithExactly72Bytes() {
         when(passwordEncoder.encode("a".repeat(72))).thenReturn("HASH");
-        when(userRepository.save(any(User.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
 
         UserResponseDTO response = service.createUser(new UserCreateRequestDTO(
                 "Ana", "ana@studymatch.pt", "a".repeat(72), "TEACHER", null));
