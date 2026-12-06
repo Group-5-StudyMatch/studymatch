@@ -15,7 +15,7 @@ import DescriptionIcon from '@mui/icons-material/Description'
 // When a screen is built, change its `ready` to true.
 const NAV_ITEMS = [
   { label: 'Dashboard', to: '/dashboard', icon: DashboardIcon, roles: ['ADMIN', 'TEACHER'], ready: false },
-  { label: 'Users', to: '/admin/users', icon: ManageAccountsIcon, roles: ['ADMIN'], ready: false },
+  { label: 'Users', to: '/admin/users', icon: ManageAccountsIcon, roles: ['ADMIN'], ready: true },
   { label: 'Students', to: '/students', icon: PeopleIcon, roles: ['ADMIN', 'TEACHER'], ready: true },
   { label: 'Courses', to: '/admin/courses', icon: SchoolIcon, roles: ['ADMIN'], ready: false },
   { label: 'Course units', to: '/admin/course-units', icon: MenuBookIcon, roles: ['ADMIN'], ready: false },
