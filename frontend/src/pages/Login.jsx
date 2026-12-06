@@ -54,7 +54,7 @@ export default function Login() {
   if (user) {
     const destination =
       user.role === 'STUDENT'
-        ? '/me/profile'
+        ? '/me/activities'
         : '/'
 
     return <Navigate to={destination} replace />

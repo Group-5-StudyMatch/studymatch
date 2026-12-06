@@ -88,3 +88,16 @@ test('search matches names, numbers and emails without requiring strings', () =>
   assert.deepEqual(filterFormationStudents(students, ''), students)
   assert.deepEqual(filterFormationStudents(students, 'unknown'), [])
 })
+
+test('changing curricular unit creates a separate formation draft', async () => {
+  const draft = {}
+  let creations = 0
+  const api = {
+    createFormation: async () => ({ data: { id: ++creations } }),
+    generateFormation: async id => ({ data: { id, generated: true, groups: [{ number: 1 }] } }),
+    getFormation: async () => assert.fail('Different curricular units must not reuse a draft'),
+  }
+  await submitFormation({ ...request, courseUnitId: 10 }, draft, api)
+  await submitFormation({ ...request, courseUnitId: 11 }, draft, api)
+  assert.equal(creations, 2)
+})

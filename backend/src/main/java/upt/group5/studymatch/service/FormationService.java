@@ -48,6 +48,9 @@ public class FormationService {
     private final GroupMemberRepository groupMemberRepository;
     private final MatchingService matchingService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private upt.group5.studymatch.repository.CourseUnitRepository activityUnits;
+
     public FormationService(
             FormationRepository formationRepository,
             FormationStudentRepository formationStudentRepository,
@@ -102,6 +105,14 @@ public class FormationService {
                 creator.getId()
         );
 
+        if (request.getCourseUnitId() != null) {
+            var unit = activityUnits.findById(request.getCourseUnitId()).orElseThrow(() ->
+                    new ResponseStatusException(HttpStatus.NOT_FOUND, "Course unit not found"));
+            ActivityRules.requireUnitAccess(creator, unit);
+            ActivityRules.requireCohort(students, unit);
+            formation.setCourseUnit(unit);
+        }
+
         formation = formationRepository.save(formation);
 
         // associates the selected students with the formation
@@ -126,7 +137,7 @@ public class FormationService {
                 sortedStudentIds,
                 List.of(),
                 List.of()
-        );
+        ).withActivity(formation);
     }
 
     // generates and persists the groups of an existing formation
@@ -148,6 +159,10 @@ public class FormationService {
                         HttpStatus.NOT_FOUND,
                         "Formation not found: " + formationId
                 ));
+
+        if (formation.getCompletedAt() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Project is completed");
+        }
 
         // prevents groups from being generated more than once
         if (studyGroupRepository.existsByFormationId(formationId)) {
@@ -174,6 +189,11 @@ public class FormationService {
         List<Long> studentIds = selectedStudents.stream()
                 .map(selection -> selection.getStudent().getId())
                 .toList();
+
+        if (formation.getCourseUnit() != null) {
+            ActivityRules.requireCohort(selectedStudents.stream().map(FormationStudent::getStudent).toList(),
+                    formation.getCourseUnit());
+        }
 
         // executes the matching service using the stored strategy
         MatchingResult matchingResult = matchingService.generateFormation(
@@ -313,7 +333,7 @@ public class FormationService {
                 studentIds,
                 excludedStudents,
                 groupResponses
-        );
+        ).withActivity(formation);
     }
 
         // retrieves a summary of all existing formations
@@ -361,7 +381,7 @@ public class FormationService {
                             excludedCount,
                             groups.size(),
                             creatorNames.get(formation.getCreatedBy())
-                    )
+                    ).withActivity(formation)
             );
         }
 
@@ -490,7 +510,7 @@ public class FormationService {
                 selectedStudentIds,
                 excludedStudents,
                 groupResponses
-        );
+        ).withActivity(formation);
     }
     
     // validates the information required to create a formation

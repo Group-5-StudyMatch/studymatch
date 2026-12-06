@@ -12,7 +12,7 @@ export function estimateGroupSizes(count) {
 // Keep the created draft for retrying the same request without creating duplicates.
 // A retry first reads the saved formation in case generation succeeded but its response was lost.
 export async function submitFormation(request, draft, api) {
-  const key = JSON.stringify([request.name, request.strategy, [...request.studentIds].sort((a, b) => a - b)])
+  const key = JSON.stringify([request.name, request.strategy, request.courseUnitId ?? null, [...request.studentIds].sort((a, b) => a - b)])
   let id
   if (draft.key === key && draft.id != null) {
     id = draft.id

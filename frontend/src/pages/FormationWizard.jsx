@@ -6,6 +6,7 @@ import {
 } from '@mui/material'
 import { useFetch } from '../hooks/useFetch'
 import { getStudents } from '../api/studentApi'
+import { getCourseUnits } from '../api/academicApi'
 import { createFormation, generateFormation, getFormation, getFormationEligibility } from '../api/formationApi'
 import { filterFormationStudents, submitFormation, summarizeEligibility } from '../utils/formationWizard'
 
@@ -19,6 +20,9 @@ const fieldSx = { '& .MuiOutlinedInput-notchedOutline': { background: 'transpare
 export default function FormationWizard() {
   const navigate = useNavigate()
   const [name, setName] = useState('')
+  const [unitId, setUnitId] = useState('')
+  const units = useFetch(getCourseUnits)
+  const selectedUnit = (units.data || []).find(u => String(u.id) === unitId)
   const { data, error, loading, reload } = useFetch(getStudents)
   const eligibility = useFetch(getFormationEligibility)
   const eligibilityReady = Array.isArray(eligibility.data) && !eligibility.loading && !eligibility.error
@@ -27,7 +31,6 @@ export default function FormationWizard() {
   const students = useMemo(() => Array.isArray(data) ? data : [], [data])
   const [step, setStep] = useState(0)
   const [query, setQuery] = useState('')
-  const [courseFilter, setCourseFilter] = useState('ALL')
   const [selected, setSelected] = useState([])
   const [strategy, setStrategy] = useState('COMPLEMENTARY')
   const [submitting, setSubmitting] = useState(false)
@@ -35,8 +38,7 @@ export default function FormationWizard() {
   const draft = useRef({ key: null, id: null })
   const heading = useRef(null)
   const inFlight = useRef(false)
-  const courses = [...new Map(students.filter(s => s.courseId != null).map(s => [String(s.courseId), s.courseName])).entries()]
-  const cohort = students.filter(s => courseFilter === 'ALL' || (courseFilter === 'NONE' ? s.courseId == null : String(s.courseId) === courseFilter))
+  const cohort = selectedUnit ? students.filter(s => String(s.courseId) === String(selectedUnit.course?.id)) : []
   const visible = filterFormationStudents(cohort, query)
   const selectedSet = new Set(selected)
   const participants = students.filter((student) => selectedSet.has(student.id))
@@ -44,7 +46,7 @@ export default function FormationWizard() {
   const allVisibleSelected = visible.length > 0 && visible.every((student) => selectedSet.has(student.id))
   const someVisibleSelected = visible.some((student) => selectedSet.has(student.id))
   const { eligibleCount, excludedCount, sizes } = summarizeEligibility(participants, eligibleIds)
-  const canContinue = name.trim().length > 0 && name.trim().length <= 255 && eligibilityReady && sizes !== null && !error && !loading && Array.isArray(data)
+  const canContinue = Boolean(selectedUnit) && !units.error && !units.loading && participants.every(s => String(s.courseId) === String(selectedUnit?.course?.id)) && name.trim().length > 0 && name.trim().length <= 255 && eligibilityReady && sizes !== null && !error && !loading && Array.isArray(data)
   const mixedCourses = new Set(participants.map(s => s.courseId ?? 'unassigned')).size > 1
   const chosenStrategy = STRATEGIES.find((item) => item.value === strategy)
 
@@ -72,7 +74,7 @@ export default function FormationWizard() {
     setSubmitError(null)
     try {
       const formation = await submitFormation(
-        { name: name.trim(), strategy, studentIds: selectedIds },
+        { name: name.trim(), strategy, studentIds: selectedIds, courseUnitId: Number(unitId) },
         draft.current,
         { createFormation, generateFormation, getFormation },
       )
@@ -110,23 +112,24 @@ export default function FormationWizard() {
               {step === 0 && <>
                 <Typography variant="h5" component="h3">Select participants</Typography>
                 <TextField label="Formation name" required fullWidth value={name} onChange={(event) => setName(event.target.value)} slotProps={{ htmlInput: { maxLength: 255 } }} helperText="Give this formation a recognizable name." />
+                {units.error ? <Alert severity="error" action={<Button onClick={units.reload}>Retry</Button>}>{units.error}</Alert> : units.loading || !units.data ? <Typography role="status">Loading curricular units…</Typography> : units.data.length === 0 ? <Alert severity="info">No curricular units available. Ask an administrator to assign your teaching units.</Alert> : (
+                  <TextField select required label="Curricular unit" value={unitId} onChange={(event) => { setUnitId(event.target.value); setSelected([]); setQuery('') }} slotProps={{ select: { native: true } }} fullWidth>
+                    <option value="">Choose a curricular unit</option>
+                    {units.data.map(u => <option value={String(u.id)} key={u.id}>{u.course?.name} — {u.name}</option>)}
+                  </TextField>
+                )}
                 <Typography variant="body2" color="text.secondary">Choose enough eligible students to form groups of four or five. Ineligible selections are excluded by the matching service.</Typography>
                 {eligibility.error ? <Alert severity="error" action={<Button onClick={eligibility.reload}>Retry</Button>}>{eligibility.error}</Alert> : !eligibilityReady ? <Alert severity="info">Checking student eligibility…</Alert> : null}
                 {loading || (data == null && !error) ? <Stack direction="row" spacing={1} alignItems="center"><CircularProgress size={20} /><Typography role="status">Loading students…</Typography></Stack> : error || !Array.isArray(data) ? (
                   <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error || 'Unexpected student list response.'}</Alert>
                 ) : students.length === 0 ? <Alert severity="info">There are no students available.</Alert> : <>
-                  <TextField select label="Filter by course" value={courseFilter} onChange={(event) => { setCourseFilter(event.target.value); setSelected([]) }} slotProps={{ select: { native: true } }} fullWidth size="small">
-                    <option value="ALL">All available students</option>
-                    {courses.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                    {students.some(s => s.courseId == null) && <option value="NONE">Not enrolled</option>}
-                  </TextField>
                   <TextField type="search" label="Search students" value={query} onChange={(event) => setQuery(event.target.value)} fullWidth size="small" sx={fieldSx} />
                   <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} justifyContent="space-between">
                     <FormControlLabel control={<Checkbox checked={allVisibleSelected} indeterminate={someVisibleSelected && !allVisibleSelected} onChange={toggleVisible} disabled={visible.length === 0} />} label={`Select visible (${visible.length})`} />
                     <Button size="small" disabled={!selected.length} onClick={() => setSelected([])}>Clear selection</Button>
                   </Stack>
                   <Box sx={{ maxHeight: 420, overflowY: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
-                    {visible.length === 0 ? <Typography sx={{ p: 2 }} color="text.secondary">No matching students.</Typography> : visible.map((student) => (
+                    {visible.length === 0 ? <Typography sx={{ p: 2 }} color="text.secondary">{selectedUnit ? 'No matching students.' : 'Choose a curricular unit first.'}</Typography> : visible.map((student) => (
                       <Box key={student.id} sx={{ px: 1, py: 0.5, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}>
                         <FormControlLabel sx={{ m: 0, width: '100%', '& .MuiFormControlLabel-label': { minWidth: 0, overflowWrap: 'anywhere' } }} control={<Checkbox checked={selectedSet.has(student.id)} onChange={() => toggle(student.id)} />} label={<Box component="span" sx={{ display: 'block' }}><Typography component="span" display="block" variant="body2" fontWeight={600}>{student.name}</Typography><Typography component="span" display="block" variant="caption" color="text.secondary">{student.institutionalNumber}{eligibilityReady && (eligibleSet.has(String(student.id)) ? ' · Eligible' : ' · Missing academic records or completed onboarding')}</Typography></Box>} />
                       </Box>
@@ -155,6 +158,7 @@ export default function FormationWizard() {
                   <Box><Typography variant="caption" color="text.secondary">STRATEGY</Typography><Typography fontWeight={600}>{chosenStrategy.title}</Typography></Box>
                 </Box>
                 <Box><Typography variant="caption" color="text.secondary">FORMATION NAME</Typography><Typography fontWeight={600} sx={{ overflowWrap: 'anywhere' }}>{name.trim()}</Typography></Box>
+                <Box><Typography variant="caption" color="text.secondary">CURRICULAR UNIT</Typography><Typography fontWeight={600}>{selectedUnit?.name} · {selectedUnit?.course?.name}</Typography></Box>
                 <Divider />
                 <Typography variant="h6" component="h4">Selected students</Typography>
                 <Box component="ul" sx={{ pl: 2.5, m: 0, maxHeight: 220, overflowY: 'auto' }}>

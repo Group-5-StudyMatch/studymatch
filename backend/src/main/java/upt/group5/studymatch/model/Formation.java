@@ -28,6 +28,20 @@ public class Formation {
     @Column(name = "created_by")
     private Long createdBy;
 
+    // Nullable for formations created before R10.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "course_unit_id")
+    private CourseUnit courseUnit;
+
+    // NULL means the project has not been completed.
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
+
+    public CourseUnit getCourseUnit() { return courseUnit; }
+    public void setCourseUnit(CourseUnit courseUnit) { this.courseUnit = courseUnit; }
+    public LocalDateTime getCompletedAt() { return completedAt; }
+    public void setCompletedAt(LocalDateTime completedAt) { this.completedAt = completedAt; }
+
     public Formation() {
     }
 

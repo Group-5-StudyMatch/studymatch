@@ -27,6 +27,7 @@ import Forbidden from './pages/Forbidden'
 import FormationHistory from './pages/FormationHistory'
 import FormationDetail from './pages/FormationDetail'
 import FormationWizard from './pages/FormationWizard'
+import StudentWorkspace from './pages/StudentWorkspace'
 import AcademicManagement from './pages/AcademicManagement'
 import CourseSkillManagement from './pages/CourseSkillManagement'
 
@@ -80,7 +81,7 @@ if (sessionError) {
         }>
       <Route path="/" element={
         user?.role === 'STUDENT'
-          ? <Navigate to="/me/profile" replace />
+          ? <Navigate to="/me/activities" replace />
           : <Home />
       } />
 
@@ -107,6 +108,7 @@ if (sessionError) {
 
             {/* Student-only routes */}
       <Route element={<RequireRole roles={['STUDENT']} />}>
+        <Route path="/me/activities" element={<StudentWorkspace />} />
         {/* students without competency data are sent to onboarding first */}
         <Route element={<RequireOnboarding />}>
           <Route path="/me/profile" element={<StudentProfile />} />

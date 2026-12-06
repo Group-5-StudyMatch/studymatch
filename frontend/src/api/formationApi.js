@@ -9,3 +9,6 @@ export const getFormationEligibility = () => axiosClient.get('/formations/eligib
 export const getFormations = () => axiosClient.get('/formations')
 
 export const getFormation = (id) => axiosClient.get(`/formations/${id}`)
+
+export const linkActivityUnit = (id, courseUnitId) => axiosClient.put(`/formations/${id}/activity/unit`, { courseUnitId })
+export const setActivityCompleted = (id, completed) => axiosClient.put(`/formations/${id}/activity/status`, { completed })

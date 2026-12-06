@@ -94,6 +94,10 @@ public class AcademicScopeService {
 
     public boolean canAccessFormation(Long id) {
         if (!isTeacher()) return true;
+        // Linked projects are accessible only to teachers assigned to that specific unit.
+        var formation = formations.findById(id).orElse(null);
+        if (formation == null) return false;
+        if (formation.getCourseUnit() != null && !visibleUnitIds().contains(formation.getCourseUnit().getId())) return false;
         // Check the actual cohort, not merely the person who created the formation.
         List<Student> cohort = selections.findByFormationIdOrderByStudentIdAsc(id).stream()
                 .map(FormationStudent::getStudent).toList();

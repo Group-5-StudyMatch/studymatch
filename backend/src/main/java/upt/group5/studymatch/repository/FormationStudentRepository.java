@@ -11,6 +11,8 @@ import upt.group5.studymatch.model.FormationStudent;
 public interface FormationStudentRepository
         extends JpaRepository<FormationStudent, Long> {
 
+    List<FormationStudent> findByStudentIdOrderByIdDesc(Long studentId);
+
     // retrieves all selected students from a formation ordered by student id
     List<FormationStudent> findByFormationIdOrderByStudentIdAsc(
             Long formationId

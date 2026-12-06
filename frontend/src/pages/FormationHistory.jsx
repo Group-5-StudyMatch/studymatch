@@ -34,6 +34,8 @@ const columns = [
       </Button>
     ),
   },
+  { field: 'courseUnitName', header: 'Curricular unit', render: (row) => row.courseUnitName || 'Unclassified' },
+  { field: 'activityStatus', header: 'Activity', render: (row) => row.completedAt ? 'Completed' : row.generated ? 'Active' : 'Draft' },
   {
     field: 'createdAt',
     header: 'Created',

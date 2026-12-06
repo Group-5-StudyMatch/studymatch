@@ -75,6 +75,22 @@ public class FormationResponse {
         );
     }
 
+    private Long courseUnitId;
+    private String courseUnitName;
+    private LocalDateTime completedAt;
+
+    public FormationResponse withActivity(upt.group5.studymatch.model.Formation formation) {
+        var unit = formation.getCourseUnit();
+        this.courseUnitId = unit == null ? null : unit.getId();
+        this.courseUnitName = unit == null ? null : unit.getName();
+        this.completedAt = formation.getCompletedAt();
+        return this;
+    }
+
+    public Long getCourseUnitId() { return courseUnitId; }
+    public String getCourseUnitName() { return courseUnitName; }
+    public LocalDateTime getCompletedAt() { return completedAt; }
+
     public Long getId() {
         return id;
     }
