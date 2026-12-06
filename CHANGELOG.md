@@ -16,6 +16,8 @@ First complete release. Sprint 3 added group formation, development goals, the p
 - Explanation data for each group: competency coverage and why the group was formed (#123).
 - Formation wizard to choose students, strategy and group size (#125).
 - Formation results screen with the competency explanation of each group (#126).
+- Formation history with search, strategy filtering and access to saved formations (#139).
+- Manual student move and swap API with group-size validation and score recalculation (#140).
 
 **Students**
 - Development goals: backend endpoints to add, list and delete goals per skill (#130).
@@ -27,9 +29,14 @@ First complete release. Sprint 3 added group formation, development goals, the p
 **Accounts and security**
 - Account management endpoints for administrators: list, create and update users, change passwords (`/api/users`) (#88).
 - Authentication tests for login, tokens and role checks (#128).
+- Administrator user management screen with account creation, editing, activation and password resets (#136).
 
 **User interface**
 - Shared UI kit (data table, form field, empty, error and loading states, confirmation dialog, status chip), used across the screens (#127).
+
+**Software quality**
+- Dashboard statistics endpoint restricted to administrators and teachers (#138).
+- JaCoCo coverage measurement and documented coverage baseline (#141).
 
 ### Changed
 - Student profile redesigned with a clearer competency visualization (#106).
@@ -45,6 +52,7 @@ First complete release. Sprint 3 added group formation, development goals, the p
 - The JWT is stored in `localStorage`, and logout only removes it from the browser; the token is not revoked on the server (see `docs/auth.md`).
 - Not included in this release: the dashboard and statistics, the user management screen, the formation history screen, manual move and swap of students between groups, and comparison of two formations.
 - The frontend production bundle is larger than 500 kB (build warning only).
+- Pending functionality: dashboard UI, manual group adjustment UI, formation wizard API integration, persistent competency explanations and comparison of formations.
 
 ## [0.2.0] - 2026-11 (Sprint 2)
 

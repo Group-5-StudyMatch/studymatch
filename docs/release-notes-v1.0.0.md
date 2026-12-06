@@ -8,12 +8,14 @@ StudyMatch helps teachers form balanced study groups from students' grades and s
 - **Onboarding:** students without grades complete a short self-assessment the first time they log in.
 - **Secure access:** login with roles for administrators, teachers and students.
 - **Consistent interface:** shared components across all screens.
+- **Account management:** administrators can create, edit, activate and deactivate accounts and reset passwords.
+- **Formation history:** search and review previously saved formations. 
 
 ## Getting started
 See the [README](../README.md) for setup, environment variables and the demo dataset.
 
 ## Known limitations
 - Logout does not revoke the token on the server.
-- Not included yet: dashboard, user management screen, formation history, manual adjustment of groups and comparison of formations.
+- Pending functionality: dashboard UI, manual group adjustment UI, formation wizard integration, persistent competency explanations and comparison of formations.
 
 Full list of changes: [CHANGELOG](../CHANGELOG.md).
