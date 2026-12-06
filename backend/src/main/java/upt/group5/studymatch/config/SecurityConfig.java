@@ -116,6 +116,11 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/courses/{id}/skills")
                     .hasAnyRole("ADMIN", "TEACHER")
 
+                    // Student workspace and group messages: membership is also checked in the service.
+                    .requestMatchers(HttpMethod.GET, "/api/me/activities").hasRole("STUDENT")
+                    .requestMatchers(HttpMethod.GET, "/api/me/groups/{groupId}/messages").hasRole("STUDENT")
+                    .requestMatchers(HttpMethod.POST, "/api/me/groups/{groupId}/messages").hasRole("STUDENT")
+
                     // competencies
                     .requestMatchers(
                             HttpMethod.GET,

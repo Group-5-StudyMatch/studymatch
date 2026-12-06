@@ -155,11 +155,15 @@ public class GroupAdjustmentService {
             throw badRequest("Invalid formation ID");
         }
 
-        return formationRepository
+        Formation formation = formationRepository
                 .findByIdForUpdate(formationId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Formation not found: " + formationId));
+        if (formation.getCompletedAt() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Project is completed");
+        }
+        return formation;
     }
 
     // finds a group and checks that it belongs to the formation

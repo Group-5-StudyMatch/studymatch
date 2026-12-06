@@ -11,7 +11,6 @@ import {
 
 // importing the different pages of the app to be used in the routing
 import Layout from './components/Layout'
-import Home from './pages/Home'
 import StudentList from './pages/StudentList'
 import StudentForm from './pages/StudentForm'
 import AcademicHistory from './pages/AcademicHistory'
@@ -21,6 +20,7 @@ import Portfolio from './pages/Portfolio'
 import Goals from './pages/Goals'
 import UserManagement from './pages/UserManagement'
 import Dashboard from './pages/Dashboard'
+import StudentWorkspace from './pages/StudentWorkspace'
 import NotFound from './pages/NotFound'
 import RequireRole from './components/RequireRole'
 import RequireOnboarding from './components/RequireOnboarding'
@@ -81,8 +81,8 @@ if (sessionError) {
         }>
       <Route path="/" element={
         user?.role === 'STUDENT'
-          ? <Navigate to="/me/profile" replace />
-          : <Home />
+          ? <Navigate to="/me/activities" replace />
+          : <Navigate to="/dashboard" replace />
       } />
 
       {/* Admin and teacher routes */}
@@ -109,6 +109,7 @@ if (sessionError) {
 
             {/* Student-only routes */}
       <Route element={<RequireRole roles={['STUDENT']} />}>
+        <Route path="/me/activities" element={<StudentWorkspace />} />
         {/* students without competency data are sent to onboarding first */}
         <Route element={<RequireOnboarding />}>
           <Route path="/me/profile" element={<StudentProfile />} />

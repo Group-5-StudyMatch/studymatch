@@ -27,6 +27,13 @@ public class CreateFormationRequest {
             @Positive(message = "Student ID must be positive")
             Long> studentIds;
 
+    // Optional on the API for backward compatibility; required by the new wizard.
+    @Positive(message = "Course unit ID must be positive")
+    private Long courseUnitId;
+
+    public Long getCourseUnitId() { return courseUnitId; }
+    public void setCourseUnitId(Long courseUnitId) { this.courseUnitId = courseUnitId; }
+
     public CreateFormationRequest() {
     }
 
