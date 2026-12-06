@@ -465,6 +465,88 @@ class UserServiceTest {
         assertEquals(404, exception.getStatusCode().value());
     }
 
+    // ----- Input limits (#162) and email format (#163) -----
+
+    private int createStatus(String name, String email, String password) {
+        return assertThrows(
+                ResponseStatusException.class,
+                () -> service.createUser(new UserCreateRequestDTO(
+                        name, email, password, "TEACHER", null))
+        ).getStatusCode().value();
+    }
+
+    @Test
+    void shouldRejectPasswordLongerThan72BytesWith400() {
+        assertEquals(400, createStatus("Ana", "ana@studymatch.pt", "a".repeat(73)));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void shouldAcceptPasswordWithExactly72Bytes() {
+        when(passwordEncoder.encode("a".repeat(72))).thenReturn("HASH");
+        when(userRepository.save(any(User.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserResponseDTO response = service.createUser(new UserCreateRequestDTO(
+                "Ana", "ana@studymatch.pt", "a".repeat(72), "TEACHER", null));
+
+        assertNotNull(response);
+    }
+
+    @Test
+    void shouldCountPasswordLimitInBytesNotCharacters() {
+        // 37 characters of 2 bytes each = 74 bytes
+        assertEquals(400, createStatus("Ana", "ana@studymatch.pt", "ç".repeat(37)));
+    }
+
+    @Test
+    void shouldRejectNameLongerThan255CharactersWith400() {
+        assertEquals(400, createStatus("a".repeat(256), "ana@studymatch.pt", "password123"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void shouldRejectEmailLongerThan255CharactersWith400() {
+        String email = "a".repeat(250) + "@studymatch.pt";
+        assertEquals(400, createStatus("Ana", email, "password123"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void shouldRejectEmailWithoutValidFormatWith400() {
+        for (String email : List.of("users", "/etc/passwd", "ana@studymatch", "ana studymatch.pt", "@studymatch.pt")) {
+            assertEquals(400, createStatus("Ana", email, "password123"), email);
+        }
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void shouldRejectNameLongerThan255CharactersOnUpdate() {
+        User user = existingUser(5L, "ana@studymatch.pt", Role.TEACHER);
+        when(userRepository.findById(5L)).thenReturn(Optional.of(user));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> service.updateUser(5L,
+                        new UserUpdateRequestDTO("a".repeat(256), null, null),
+                        ADMIN_EMAIL)
+        );
+
+        assertEquals(400, exception.getStatusCode().value());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void shouldRejectPasswordLongerThan72BytesOnPasswordChange() {
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> service.changePassword(5L, new PasswordChangeRequestDTO("a".repeat(73)))
+        );
+
+        assertEquals(400, exception.getStatusCode().value());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
     // ----- Helpers -----
 
     private User existingUser(Long id, String email, Role role) {

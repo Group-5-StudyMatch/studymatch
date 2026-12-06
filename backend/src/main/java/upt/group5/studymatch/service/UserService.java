@@ -1,6 +1,8 @@
 package upt.group5.studymatch.service;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,6 +24,13 @@ import upt.group5.studymatch.repository.UserRepository;
 public class UserService {
 
     private static final int MIN_PASSWORD_LENGTH = 8;
+    // BCrypt only uses the first 72 bytes of a password and rejects longer ones
+    private static final int MAX_PASSWORD_BYTES = 72;
+    // the name and email columns hold at most 255 characters
+    private static final int MAX_TEXT_LENGTH = 255;
+    // something@domain.tld, without spaces
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
@@ -57,6 +66,9 @@ public class UserService {
         if (request.getEmail() == null || request.getEmail().isBlank()) {
             throw badRequest("Email is required");
         }
+
+        validateLength(request.getName(), "Name");
+        validateEmail(request.getEmail());
 
         validatePassword(request.getPassword());
 
@@ -126,6 +138,10 @@ public class UserService {
             throw badRequest("Name cannot be blank");
         }
 
+        if (request.getName() != null) {
+            validateLength(request.getName(), "Name");
+        }
+
         Role newRole = null;
 
         if (request.getRole() != null) {
@@ -189,6 +205,30 @@ public class UserService {
             throw badRequest(
                     "Password must have at least "
                             + MIN_PASSWORD_LENGTH + " characters");
+        }
+
+        // a longer password would make BCrypt fail with a 500 error
+        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw badRequest(
+                    "Password can have at most "
+                            + MAX_PASSWORD_BYTES + " characters");
+        }
+    }
+
+    private void validateLength(String value, String field) {
+        if (value.trim().length() > MAX_TEXT_LENGTH) {
+            throw badRequest(
+                    field + " can have at most "
+                            + MAX_TEXT_LENGTH + " characters");
+        }
+    }
+
+    private void validateEmail(String email) {
+        String trimmed = email.trim();
+        validateLength(trimmed, "Email");
+
+        if (!EMAIL_PATTERN.matcher(trimmed).matches()) {
+            throw badRequest("Email is not valid");
         }
     }
 
