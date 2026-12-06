@@ -24,7 +24,7 @@ import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined'
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 
 import ProfileCompetencies from '../components/ProfileCompetencies'
-
+import ProfileGoals from '../components/ProfileGoals'
 
 
 export default function StudentProfile() {
@@ -400,7 +400,10 @@ function StudentProfileContent({ id, role }) {
             </Alert>
 
           )}
-
+          <ProfileGoals
+            studentId={id}
+            goalsPath={isStudent ? '/me/goals' : `/students/${id}/goals`}
+          />
         </>
       )}
 

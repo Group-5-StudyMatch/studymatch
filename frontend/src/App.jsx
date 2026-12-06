@@ -18,7 +18,7 @@ import AcademicHistory from './pages/AcademicHistory'
 import StudentProfile from './pages/StudentProfile'
 import Onboarding from './pages/Onboarding'
 import Portfolio from './pages/Portfolio'
-import UserManagement from './pages/UserManagement'
+import Goals from './pages/Goals'
 import NotFound from './pages/NotFound'
 import RequireRole from './components/RequireRole'
 import RequireOnboarding from './components/RequireOnboarding'
@@ -124,6 +124,23 @@ if (sessionError) {
         element={
           <RequireRole roles={['STUDENT']}>
             <Portfolio />
+          </RequireRole>
+        }
+      />
+      {/* Goals: staff can open any student, a student only their own */}
+      <Route
+        path="/students/:id/goals"
+        element={
+          <RequireRole roles={['ADMIN', 'TEACHER', 'STUDENT']} ownStudent>
+            <Goals />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/me/goals"
+        element={
+          <RequireRole roles={['STUDENT']}>
+            <Goals />
           </RequireRole>
         }
       />
