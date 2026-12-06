@@ -629,7 +629,7 @@
     },
     {
       "name": "3. Students",
-      "description": "Student records. Creates a student for this run and a STUDENT account linked to it.",
+      "description": "Student records. Creates a student for this run, enrolls it in the demo course, gives the TEACHER a teaching unit in that course (teachers only see students of their courses) and creates a STUDENT account linked to the student.",
       "item": [
         {
           "name": "Create student",
@@ -791,7 +791,7 @@
           }
         },
         {
-          "name": "List students (TEACHER)",
+          "name": "List students (ADMIN)",
           "event": [
             {
               "listen": "test",
@@ -801,8 +801,259 @@
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "const list = pm.response.json();",
                   "pm.test(\"Response is a list\", () => pm.expect(list).to.be.an(\"array\").that.is.not.empty);",
-                  "// demo students for the formation tests (the 23 seeded students)",
-                  "pm.environment.set(\"formationStudentIds\", JSON.stringify(list.slice(0, 10).map((s) => s.id)));"
+                  "// the demo course of the seeded students; a formation uses students of one course only",
+                  "const demo = list.find((s) => s.courseId != null);",
+                  "pm.test(\"Demo students belong to a course\", () => pm.expect(demo).to.not.be.undefined);",
+                  "pm.environment.set(\"demoCourseId\", demo.courseId);",
+                  "// first 14 demo students of that course: 14 students make groups of 5, 5 and 4",
+                  "pm.environment.set(\"formationStudentIds\", JSON.stringify(list.filter((s) => s.courseId === demo.courseId).slice(0, 14).map((s) => s.id)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List course units (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const unit = pm.response.json().find((u) => (u.course?.id ?? u.courseId) === Number(pm.environment.get(\"demoCourseId\")));",
+                  "pm.test(\"The demo course has a course unit\", () => pm.expect(unit).to.not.be.undefined);",
+                  "pm.environment.set(\"demoUnitId\", unit.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/course-units",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "course-units"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Enroll the new student in the demo course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic-admin/students/{{studentId}}/course",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic-admin",
+                "students",
+                "{{studentId}}",
+                "course"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseId\": \"{{demoCourseId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Assign the TEACHER to a demo course unit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic-admin/teachers/{{teacherUserId}}/units",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic-admin",
+                "teachers",
+                "{{teacherUserId}}",
+                "units"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseUnitIds\": [\n    \"{{demoUnitId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TEACHER cannot assign teaching units (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic-admin/teachers/{{teacherUserId}}/units",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic-admin",
+                "teachers",
+                "{{teacherUserId}}",
+                "units"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseUnitIds\": [\n    \"{{demoUnitId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List students (TEACHER, only own course)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test(\"Only students of the assigned course\", () => pm.expect(list.every((s) => s.courseId === Number(pm.environment.get(\"demoCourseId\")))).to.be.true);",
+                  "pm.test(\"The new student is visible\", () => pm.expect(list.some((s) => s.id === Number(pm.environment.get(\"studentId\")))).to.be.true);"
                 ]
               }
             }
@@ -1163,7 +1414,7 @@
     },
     {
       "name": "4. Skills, courses and course units",
-      "description": "Reference data. Creates a course, a course unit and a skill mapping for this run.",
+      "description": "Reference data. Creates a course with its 8 skills, a course unit and a skill mapping for this run.",
       "item": [
         {
           "name": "List skills",
@@ -1252,6 +1503,117 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Postman Course {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set the 8 skills of the course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"The course has 8 skills\", () => pm.expect(pm.response.json()).to.have.lengthOf(8));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic-admin/courses/{{courseId}}/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic-admin",
+                "courses",
+                "{{courseId}}",
+                "skills"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"names\": [\n    \"Programming\",\n    \"Mathematics\",\n    \"Digital Systems\",\n    \"Electronics\",\n    \"Computer Architecture\",\n    \"Algorithms\",\n    \"Development Tools\",\n    \"Networking\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set only 7 skills (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic-admin/courses/{{courseId}}/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic-admin",
+                "courses",
+                "{{courseId}}",
+                "skills"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"names\": [\n    \"Programming\",\n    \"Mathematics\",\n    \"Digital Systems\",\n    \"Electronics\",\n    \"Computer Architecture\",\n    \"Algorithms\",\n    \"Development Tools\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2484,7 +2846,7 @@
     },
     {
       "name": "8. Group formation",
-      "description": "Creates a formation with 10 demo students, generates the groups and reads the result. Manual move and swap of students (G10) has no endpoint yet, so it is not included.",
+      "description": "Creates a formation with 14 demo students, generates the groups and reads the result.",
       "item": [
         {
           "name": "Create formation (TEACHER)",
@@ -2657,7 +3019,18 @@
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.test(\"Groups were generated\", () => { pm.expect(body.generated).to.be.true; pm.expect(body.groups).to.be.an(\"array\").that.is.not.empty; });",
-                  "pm.test(\"Groups have 4 or 5 students\", () => body.groups.forEach((g) => pm.expect(g.studentIds.length).to.be.within(4, 5)));"
+                  "pm.test(\"Groups have 4 or 5 students\", () => body.groups.forEach((g) => pm.expect(g.studentIds.length).to.be.within(4, 5)));",
+                  "// groups for the manual adjustment folder: a 5-student group and the 4-student group",
+                  "const big = body.groups.filter((g) => g.studentIds.length === 5);",
+                  "const small = body.groups.find((g) => g.studentIds.length === 4);",
+                  "pm.environment.set(\"bigGroupId\", big[0].id);",
+                  "pm.environment.set(\"otherBigGroupId\", big[1].id);",
+                  "pm.environment.set(\"smallGroupId\", small.id);",
+                  "pm.environment.set(\"movedStudentId\", big[0].studentIds[0]);",
+                  "pm.environment.set(\"stayingStudentId\", big[0].studentIds[1]);",
+                  "pm.environment.set(\"swapFirstId\", big[1].studentIds[0]);",
+                  "pm.environment.set(\"swapSecondId\", small.studentIds[0]);",
+                  "pm.environment.set(\"sameGroupStudentId\", big[1].studentIds[1]);"
                 ]
               }
             }
@@ -2883,6 +3256,446 @@
                   "type": "string"
                 }
               ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Manual group adjustment",
+      "description": "Moves and swaps students between the groups generated in folder 8. Every group must keep 4 or 5 students.",
+      "item": [
+        {
+          "name": "Move a student from a 5-student group to the 4-student group",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const groups = pm.response.json().groups;",
+                  "pm.test(\"Every group still has 4 or 5 students\", () => groups.forEach((g) => pm.expect(g.studentIds.length).to.be.within(4, 5)));",
+                  "pm.test(\"Updated scores are returned\", () => groups.forEach((g) => pm.expect(g.score).to.not.be.undefined));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/formations/{{formationId}}/groups/move",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "formations",
+                "{{formationId}}",
+                "groups",
+                "move"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{movedStudentId}}\",\n  \"fromGroupId\": \"{{bigGroupId}}\",\n  \"toGroupId\": \"{{smallGroupId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Move out of a group that now has 4 students (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error message is returned\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/formations/{{formationId}}/groups/move",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "formations",
+                "{{formationId}}",
+                "groups",
+                "move"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{stayingStudentId}}\",\n  \"fromGroupId\": \"{{bigGroupId}}\",\n  \"toGroupId\": \"{{smallGroupId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Move to the same group (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error message is returned\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/formations/{{formationId}}/groups/move",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "formations",
+                "{{formationId}}",
+                "groups",
+                "move"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{swapFirstId}}\",\n  \"fromGroupId\": \"{{otherBigGroupId}}\",\n  \"toGroupId\": \"{{otherBigGroupId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Move without a student id (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/formations/{{formationId}}/groups/move",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "formations",
+                "{{formationId}}",
+                "groups",
+                "move"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromGroupId\": \"{{bigGroupId}}\",\n  \"toGroupId\": \"{{smallGroupId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Swap two students between groups",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/formations/{{formationId}}/groups/swap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "formations",
+                "{{formationId}}",
+                "groups",
+                "swap"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstStudentId\": \"{{swapFirstId}}\",\n  \"secondStudentId\": \"{{swapSecondId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Swap two students of the same group (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error message is returned\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/formations/{{formationId}}/groups/swap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "formations",
+                "{{formationId}}",
+                "groups",
+                "swap"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstStudentId\": \"{{swapSecondId}}\",\n  \"secondStudentId\": \"{{sameGroupStudentId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Changes are saved in the formation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const groups = pm.response.json().groups;",
+                  "const inGroup = (groupId, studentId) => groups.find((g) => g.id === Number(pm.environment.get(groupId))).studentIds.includes(Number(pm.environment.get(studentId)));",
+                  "pm.test(\"Moved student is in the target group\", () => pm.expect(inGroup(\"smallGroupId\", \"movedStudentId\")).to.be.true);",
+                  "pm.test(\"Swapped students changed groups\", () => { pm.expect(inGroup(\"smallGroupId\", \"swapFirstId\")).to.be.true; pm.expect(inGroup(\"otherBigGroupId\", \"swapSecondId\")).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/formations/{{formationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "formations",
+                "{{formationId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "STUDENT cannot adjust groups (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/formations/{{formationId}}/groups/swap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "formations",
+                "{{formationId}}",
+                "groups",
+                "swap"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstStudentId\": \"{{swapFirstId}}\",\n  \"secondStudentId\": \"{{swapSecondId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         }
