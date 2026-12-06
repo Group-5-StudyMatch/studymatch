@@ -21,6 +21,7 @@ import Portfolio from './pages/Portfolio'
 import Goals from './pages/Goals'
 import NotFound from './pages/NotFound'
 import RequireRole from './components/RequireRole'
+import RequireOnboarding from './components/RequireOnboarding'
 import Forbidden from './pages/Forbidden'
 import FormationStart from './pages/FormationStart'
 import FormationWizard from './pages/FormationWizard'
@@ -92,15 +93,20 @@ if (sessionError) {
 
       {/* Administrator-only routes */}
       <Route element={<RequireRole roles={['ADMIN']} />}>
+        <Route path="/admin/users" element={<UserManagement />} />
         <Route path="/students/new" element={<StudentForm />} />
         <Route path="/students/:id/edit" element={<StudentForm />} />
       </Route>
 
-      {/* Student-only routes */}
+            {/* Student-only routes */}
       <Route element={<RequireRole roles={['STUDENT']} />}>
-        <Route path="/me/profile" element={<StudentProfile />} />
-        <Route path="/me/profile/edit" element={<StudentForm />} />
-        <Route path="/me/history" element={<AcademicHistory />} />
+        {/* students without competency data are sent to onboarding first */}
+        <Route element={<RequireOnboarding />}>
+          <Route path="/me/profile" element={<StudentProfile />} />
+          <Route path="/me/profile/edit" element={<StudentForm />} />
+          <Route path="/me/history" element={<AcademicHistory />} />
+        </Route>
+        {/* outside the check, otherwise onboarding would redirect to itself */}
         <Route path="/me/onboarding" element={<Onboarding />} />
       </Route>
 
