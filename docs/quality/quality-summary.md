@@ -107,10 +107,10 @@ These are scanner alerts, not confirmed vulnerabilities. The high-risk path trav
 | --- | --- | --- | --- |
 | Excessive input length caused HTTP 500 | Medium | #162, merged PR #167 | Fixed in code: name/email length limits and BCrypt 72-byte limit; invalid input returns 400. |
 | Missing account email validation | Low | #163, merged PR #167 | Fixed in code: invalid format rejected with 400. |
-| Concurrent duplicate email creation returns 500 instead of 409 | Low | #164 | Open at report completion; no fix or regression result claimed. |
+| Concurrent duplicate email creation returns 500 instead of 409 | Low | #164, merged PR #171 | Fixed in code: saveAndFlush detects insert-time integrity violations and the service returns HTTP 409. A mocked regression test covers the failure path; actual concurrent database execution is not yet demonstrated. |
 | Missing frontend security headers | Medium | #165, merged PR #168 | Fixed for local Vite development and built preview; actual deployment must provide equivalent headers. |
 
-PR #167 reports nine new validation tests and 401 passing backend tests. The Q7-era suite had 393 passing tests; the counts are reported from distinct runs, not assumed to be additive.
+PR #167 reports nine new validation tests and 401 passing backend tests. The Q7-era suite had 393 passing tests; the counts are reported from distinct runs, not assumed to be additive. PR #171 adds one mocked regression test for an insert-time integrity violation; a new complete suite result must be recorded before release. All four Q5 remediation issues (#162–#165) are now closed. A repeat active ZAP scan has not been recorded.
 
 For #165, four policy-construction tests were added. The author verified the built preview using `curl.exe -I http://localhost:4173/` on 6 December 2026, receiving HTTP 200 and all three required headers:
 
@@ -155,7 +155,7 @@ Class complexity increased because each extracted method carries a base complexi
 | Priority | Issue or limitation | Recommended action |
 | --- | --- | --- |
 | High | Login attempts are not rate limited (Q6) | Introduce rate limiting and regression tests for repeated failed attempts. |
-| High | Concurrent duplicate email handling (#164) | Translate the relevant unique-constraint violation to HTTP 409 and add a concurrency regression test; distinguish other database failures. |
+| Medium | Residual limitation of #164 | The merged fix maps insert-time integrity violations to 409 with a duplicate-email message. Distinguish other constraint violations (e.g. duplicate student linkage) and add a real concurrent database integration test in a future iteration. |
 | High | Production deployment security | Configure HTTPS and equivalent frontend headers on the actual hosting server; repeat a scoped ZAP assessment. |
 | Medium | JWT in localStorage and no immediate logout revocation | Evaluate shorter token lifetimes, revocation and secure HttpOnly cookie architecture, with appropriate CSRF protection if adopted. |
 | Medium | Basic password-strength rule | Evaluate stronger password policy and common-password screening; retain BCrypt byte-length validation. |
@@ -178,7 +178,7 @@ The final release verification should be performed against the same candidate co
 # Backend: stop the running application first; use the isolated test profile.
 cd backend
 Remove-Item Env:SPRING_DATASOURCE_URL -ErrorAction SilentlyContinue
-.\mvnw.cmd clean package
+.\mvnw.cmd clean verify
 ```
 
 ```powershell
@@ -212,7 +212,7 @@ Record the actual release evidence below before tagging. Re-run Newman and secur
 - Q5: [ZAP assessment](../security/zap-assessment.md), [scanner export](../security/zap-report.md).
 - Q6: [Manual security test results](../security/manual-security-tests.md), [reproducible script](../security/run-security-tests.py), [authentication design](../auth.md).
 - Q7: [Measured quality improvements](improvements.md), [PR #159](https://github.com/Group-5-StudyMatch/studymatch/pull/159).
-- Security fixes: [PR #167](https://github.com/Group-5-StudyMatch/studymatch/pull/167), [PR #168](https://github.com/Group-5-StudyMatch/studymatch/pull/168), [frontend header policy and verification](../security/frontend-headers.md), [remaining issue #164](https://github.com/Group-5-StudyMatch/studymatch/issues/164).
+- Security fixes: [PR #167](https://github.com/Group-5-StudyMatch/studymatch/pull/167), [PR #168](https://github.com/Group-5-StudyMatch/studymatch/pull/168), [frontend header policy and verification](../security/frontend-headers.md), [PR #171, concurrent account creation fix](https://github.com/Group-5-StudyMatch/studymatch/pull/171).
 - UI and release checks: [F5 PR #160](https://github.com/Group-5-StudyMatch/studymatch/pull/160), [G12 PR #166](https://github.com/Group-5-StudyMatch/studymatch/pull/166), [UX review](../ux-review.md), [demo rehearsal](../demo-rehearsal.md).
 
 The Sprint 3 assessments demonstrate a documented quality cycle: measure, identify issues, implement targeted improvements, add regression tests and retain evidence. The latest release-candidate results remain to be recorded; no final-release pass is asserted by this summary alone.

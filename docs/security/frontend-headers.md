@@ -65,7 +65,7 @@ or browser behavior. Record the observed results below before closing #165.
 |---|---|
 | Node regression tests | Pending |
 | ESLint and build | Pending |
-| Preview root and SPA route response headers | Pending |
+| Preview root and SPA route response headers | Root: HTTP 200 and all three headers observed with curl on 6 December 2026; separate SPA-route header check not recorded. |
 | Development response headers | Pending |
-| Browser login, formation, workspace and CSP console | Pending |
+| Browser login, formation, workspace and CSP console | PR #168 author reported successful manual application checks, styling and API communication; detailed per-screen console log not retained. |
 | Repeat ZAP scan (optional) | Not run |

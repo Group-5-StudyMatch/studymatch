@@ -55,12 +55,16 @@ First complete release. Sprint 3 added group formation with explanations, manual
 - Removed unused template files and set the correct page title (#89).
 - Filled test gaps from Sprint 2 (#92).
 - Extended matching regression and optimisation tests (#124).
-- User endpoints return 400 instead of 500 for passwords over 72 bytes and for names or emails over 255 characters, and the email format is now checked (#167).
+- User endpoints reject invalid email formats and excessive input lengths with HTTP 400 (#167). Password limits are measured in UTF-8 bytes for BCrypt.
+- Account creation maps insert-time integrity violations to HTTP 409, including concurrent duplicate email creation (#171).
+- Added CSP, X-Frame-Options and X-Content-Type-Options to the local Vite development and built-preview servers, with policy regression tests (#168).
 
 ### Known limitations
 - The JWT is stored in `localStorage`, and logout only removes it from the browser; the token is not revoked on the server (see `docs/auth.md`).
 - There is no limit on failed login attempts (manual security tests).
-- Open findings from the ZAP assessment: two requests that create the same email at the same time return 500 instead of 409 (#164), and the frontend is served without security headers (#165).
+- All four Q5 remediation issues (#162–#165) have been addressed in code. The active ZAP scan has not been repeated after the fixes.
+- Account creation uses a generic duplicate-email conflict message for insert-time integrity violations; a real concurrent database test is still recommended.
+- Actual production hosting must provide HTTPS and equivalent frontend security headers; Vite preview is only for local verification.
 - Group messages refresh every four seconds; there are no notifications, attachments or message search.
 - The frontend production bundle is larger than 500 kB (build warning only).
 
