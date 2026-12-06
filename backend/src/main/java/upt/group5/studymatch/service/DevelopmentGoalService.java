@@ -81,6 +81,13 @@ public class DevelopmentGoalService {
                         "Skill not found"
                 ));
 
+        if (student.getCourse() != null && !CourseSkillCatalog.ids(student.getCourse()).contains(skillId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Skill is not in this course's catalogue");
+        }
+        if (student.getCourse() == null && !CourseSkillCatalog.LEGACY_NAMES.contains(skill.getName())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enroll in the relevant course before creating this goal");
+        }
+
         // 3. a student has at most one goal per skill
         if (goalRepository.existsByStudentIdAndSkillId(studentId, skillId)) {
             throw duplicateGoal();

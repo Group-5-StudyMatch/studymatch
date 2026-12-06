@@ -40,6 +40,7 @@ export default function StudentList() {
   return (
     <>
       <h1>Students</h1>
+      <p><Link to="/academic-skills">Course competencies and subject weights</Link></p>
       {isAdmin && (
         <p><Link to="/students/new">+ New student</Link></p>
       )}

@@ -92,7 +92,11 @@ export default function CompetencyMap({ skills }) {
           const { x, y } = point(i, 1.24)
           const anchor = Math.abs(x - center.x) < 1 ? 'middle'
             : x > center.x ? 'start' : 'end'
-          const words = SHORT_LABELS[skill.skillName] ?? [String(i + 1)]
+          const words = SHORT_LABELS[skill.skillName] ?? String(skill.skillName || `Skill ${i + 1}`).split(/\s+/).reduce((lines, word) => {
+            if (lines.length && `${lines.at(-1)} ${word}`.length <= 17) lines[lines.length - 1] += ` ${word}`
+            else lines.push(word)
+            return lines
+          }, [])
           const lines = skill.score === null ? [...words, '—'] : words
           return (
             <text key={skill.skillId} x={x} y={y - (lines.length - 1) * 5}

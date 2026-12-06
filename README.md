@@ -156,3 +156,7 @@ npm run build   # production build in frontend/dist
 - **Cannot log in on a fresh database:** `ADMIN_EMAIL` and `ADMIN_PASSWORD` were not set the first time the backend started. Drop and recreate the database and start again with both set.
 - **`npm install` fails:** check your Node.js version with `node -v`.
 - **No data in the frontend:** make sure the backend is running on port 8080.
+
+### Course-specific competencies
+
+Open Academic management → Configure course competencies to publish eight skills for each degree. Assigned teachers can configure curricular-unit weights through Students → Course competencies and subject weights. Students see the skills of their own degree. See [course competency documentation](docs/course-competencies.md).

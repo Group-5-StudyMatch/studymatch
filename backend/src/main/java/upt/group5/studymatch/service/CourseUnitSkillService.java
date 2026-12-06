@@ -60,6 +60,8 @@ public class CourseUnitSkillService {
                         "Skill not found"
                 ));
 
+        requireCatalogueSkill(courseUnit, skillId);
+
         // 4. Check for duplicate association
         if (courseUnitSkillRepository
                 .existsByCourseUnitIdAndSkillId(courseUnitId, skillId)) {
@@ -75,6 +77,27 @@ public class CourseUnitSkillService {
                 new CourseUnitSkill(courseUnit, skill, weight);
 
         return courseUnitSkillRepository.save(association);
+    }
+
+    private void requireCatalogueSkill(CourseUnit unit, Long skillId) {
+        if (unit.getCourse() != null && !CourseSkillCatalog.ids(unit.getCourse()).contains(skillId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Skill is not in this course's catalogue");
+        }
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public CourseUnitSkill saveWeight(Long courseUnitId, Long skillId, Double weight) {
+        if (weight == null || !Double.isFinite(weight) || weight < 0 || weight > 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Weight must be between 0.0 and 1.0");
+        }
+        CourseUnit unit = courseUnitRepository.findById(courseUnitId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Course unit not found"));
+        requireCatalogueSkill(unit, skillId);
+        var existing = courseUnitSkillRepository.findByCourseUnitId(courseUnitId).stream()
+                .filter(m -> m.getSkill().getId().equals(skillId)).findFirst();
+        if (existing.isEmpty()) return addSkillToCourseUnit(courseUnitId, skillId, weight);
+        existing.get().setWeight(weight);
+        return courseUnitSkillRepository.save(existing.get());
     }
 
     public List<CourseUnitSkill> getSkillsByCourseUnit(Long courseUnitId) {

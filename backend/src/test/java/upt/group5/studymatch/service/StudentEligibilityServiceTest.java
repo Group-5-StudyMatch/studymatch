@@ -35,7 +35,8 @@ class StudentEligibilityServiceTest {
 
         service = new StudentEligibilityService(
                 academicRecordRepository,
-                selfAssessmentRepository
+                selfAssessmentRepository,
+                mock(upt.group5.studymatch.repository.StudentRepository.class)
         );
     }
 

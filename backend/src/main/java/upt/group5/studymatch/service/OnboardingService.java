@@ -52,7 +52,8 @@ public class OnboardingService {
                 ));
 
         // Cold-start is only for students without academic history
-        if (!academicRecordRepository.findByStudentId(studentId).isEmpty()) {
+        if (academicRecordRepository.findByStudentId(studentId).stream()
+                .anyMatch(record -> student.getCourse() == null || CourseSkillCatalog.academicEvidence(student.getCourse(), record))) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Student already has academic history"
@@ -123,14 +124,17 @@ public class OnboardingService {
         
         Set<Long> requiredSkillIds = new HashSet<>();
 
-        skillRepository.findAll().forEach(skill ->
+        var catalogue = student.getCourse() == null
+                ? CourseSkillCatalog.legacy(skillRepository.findAll())
+                : CourseSkillCatalog.forCourse(student.getCourse());
+        catalogue.forEach(skill ->
                 requiredSkillIds.add(skill.getId())
         );
 
         if (!submittedSkillIds.equals(requiredSkillIds)) {
         throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
-                "The questionnaire must include all predefined skills"
+                "The questionnaire must include all eight skills of this course"
         );
 }
 

@@ -108,6 +108,14 @@ public class SecurityConfig {
                                     authentication.get(),
                                     parseStudentId(context.getVariables().get("studentId")))))
 
+                    // course-specific competency catalogues
+                    .requestMatchers(HttpMethod.GET, "/api/students/{id}/skills")
+                    .access((authentication, context) -> new AuthorizationDecision(
+                            studentAuthorizationService.canAccessStudent(authentication.get(),
+                                    parseStudentId(context.getVariables().get("id")))))
+                    .requestMatchers(HttpMethod.GET, "/api/courses/{id}/skills")
+                    .hasAnyRole("ADMIN", "TEACHER")
+
                     // competencies
                     .requestMatchers(
                             HttpMethod.GET,
@@ -172,7 +180,13 @@ public class SecurityConfig {
                     .requestMatchers(
                             HttpMethod.POST,
                             "/api/course-units/{courseUnitId}/skills")
-                    .hasRole("ADMIN")
+                    .access((authentication, context) -> new AuthorizationDecision(
+                            studentAuthorizationService.canMapCourseUnit(authentication.get(),
+                                    parseStudentId(context.getVariables().get("courseUnitId")))))
+                    .requestMatchers(HttpMethod.PUT, "/api/course-units/{courseUnitId}/skills")
+                    .access((authentication, context) -> new AuthorizationDecision(
+                            studentAuthorizationService.canMapCourseUnit(authentication.get(),
+                                    parseStudentId(context.getVariables().get("courseUnitId")))))
 
                     .requestMatchers(
                             HttpMethod.GET,

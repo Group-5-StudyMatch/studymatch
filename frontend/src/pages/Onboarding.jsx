@@ -124,7 +124,7 @@ export default function Onboarding() {
   const navigate = useNavigate()
   const toast = useToast()
 
-  const skills = useFetch(getSkills)
+  const skills = useFetch(() => getSkills(id), [id])
   const competencies = useFetch(() => getCompetencies(id), [id])
 
   const [step, setStep] = useState(0)
@@ -202,11 +202,11 @@ export default function Onboarding() {
   const skillsValid =
     total === EXPECTED_SKILLS &&
     new Set(skillList.map((s) => s.id)).size === EXPECTED_SKILLS &&
-    skillList.every((s) => DESCRIPTIONS[s.name])
+    skillList.every((s) => typeof s.name === 'string' && s.name.trim())
   if (!skillsValid) {
     return (
       <ErrorState
-        message={`The questionnaire needs exactly ${EXPECTED_SKILLS} known skills, but the server returned ${total}. Please try again or contact an administrator.`}
+        message={`Your course needs ${EXPECTED_SKILLS} configured skills; the server returned ${total}. Ask an administrator to configure the course catalogue.`}
         onRetry={skills.reload}
       />
     )

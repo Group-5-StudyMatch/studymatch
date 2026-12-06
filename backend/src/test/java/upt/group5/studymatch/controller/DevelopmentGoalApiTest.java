@@ -96,6 +96,11 @@ class DevelopmentGoalApiTest {
         studentRepository.saveAndFlush(student);
         studentRepository.saveAndFlush(otherStudent);
         skill = skillRepository.saveAndFlush(new Skill("Goal API Skill"));
+        var catalogue = new java.util.HashSet<Skill>();
+        catalogue.add(skill);
+        for (int i = 1; i <= 7; i++) catalogue.add(skillRepository.save(new Skill("Goal fixture skill " + i)));
+        course.setSkills(catalogue);
+        courses.saveAndFlush(course);
 
         studentToken = tokenFor("goal.api1.user@example.com", Role.STUDENT, student);
         otherStudentToken = tokenFor("goal.api2.user@example.com", Role.STUDENT, otherStudent);

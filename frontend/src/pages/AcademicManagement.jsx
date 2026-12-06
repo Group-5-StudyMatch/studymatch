@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
 import axiosClient from '../api/axiosClient'
 import { useFetch } from '../hooks/useFetch'
@@ -49,7 +50,8 @@ export default function AcademicManagement() {
   return <Stack spacing={2.5} sx={{ maxWidth: 1050, mx: 'auto' }}>
     <Box><Typography variant="overline" color="primary.dark">Administration / Academic structure</Typography>
       <Typography variant="h4" component="h2">Academic management</Typography>
-      <Typography color="text.secondary">Manage courses, enroll students and assign teachers to the curricular units they teach.</Typography></Box>
+      <Typography color="text.secondary">Manage courses, enroll students and assign teachers to the curricular units they teach.</Typography>
+      <Button component={Link} to="/academic-skills" sx={{ mt: 1 }}>Configure course competencies</Button></Box>
     {feeds.some(f => f.error) && <Alert severity="error" action={<Button onClick={() => feeds.forEach(f => f.reload())}>Retry</Button>}>{feeds.find(f => f.error)?.error}</Alert>}
     {!ready && !feeds.some(f => f.error) && <Alert severity="info">Loading academic data…</Alert>}
     {notice && <Alert severity={notice.severity} onClose={() => setNotice(null)}>{notice.text}</Alert>}

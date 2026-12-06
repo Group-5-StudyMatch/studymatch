@@ -84,9 +84,12 @@ public class AcademicScopeService {
     }
 
     public void requireSelection(List<Long> ids) {
-        if (!isTeacher() || ids == null || ids.isEmpty()) return;
+        if (ids == null || ids.isEmpty()) return;
         var cohort = students.findAllById(ids);
-        if (cohort.size() != new HashSet<>(ids).size() || !validSelection(cohort, visibleCourseIds())) throw denied();
+        if (isTeacher() && (cohort.size() != new HashSet<>(ids).size() || !validSelection(cohort, visibleCourseIds()))) throw denied();
+        if (cohort.stream().map(s -> s.getCourse() == null ? null : s.getCourse().getId()).distinct().count() > 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select students from a single course");
+        }
     }
 
     public boolean canAccessFormation(Long id) {
@@ -98,6 +101,15 @@ public class AcademicScopeService {
             cohort = members.findByFormationIdOrderByStudentIdAsc(id).stream().map(GroupMember::getStudent).toList();
         }
         return validSelection(cohort, visibleCourseIds());
+    }
+
+    public void requireComparableFormation(Long id) {
+        requireFormation(id);
+        var cohort = selections.findByFormationIdOrderByStudentIdAsc(id).stream().map(FormationStudent::getStudent).toList();
+        if (cohort.isEmpty()) cohort = members.findByFormationIdOrderByStudentIdAsc(id).stream().map(GroupMember::getStudent).toList();
+        if (cohort.stream().map(s -> s.getCourse() == null ? null : s.getCourse().getId()).distinct().count() > 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Formation contains students from different courses");
+        }
     }
 
     public void requireFormation(Long id) {
