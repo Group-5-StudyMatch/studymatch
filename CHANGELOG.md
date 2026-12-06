@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.0.0] - 2026-12
 
-First complete release. Sprint 3 added group formation, development goals, the portfolio, account management and a consistent user interface.
+First complete release. Sprint 3 added group formation with explanations, manual adjustment and comparison of formations, course-specific competencies, academic management, a student workspace, development goals, the portfolio, account management, a consistent and accessible user interface, and the quality and security reports.
 
 ### Added
 
@@ -13,33 +13,41 @@ First complete release. Sprint 3 added group formation, development goals, the p
 - Matching service with two strategies: COMPLEMENTARY (mixed strengths) and SIMILAR (similar levels) (#121).
 - Group size distribution that splits any class into groups of 4–5 students (#87).
 - Formation data model and endpoints to create, generate, list and open formations (`/api/formations`) (#86, #131).
-- Explanation data for each group: competency coverage and why the group was formed (#123).
-- Formation wizard to choose students, strategy and group size (#125).
+- Explanation data for each group: competency coverage, weak competencies and why the group was formed (#123).
+- Formation wizard to choose students, strategy and group size (#125), connected to the backend with saved results and matching statistics (#144).
 - Formation results screen with the competency explanation of each group (#126).
 - Formation history with search, strategy filtering and access to saved formations (#139).
-- Manual student move and swap API with group-size validation and score recalculation (#140).
+- Manual move and swap of students between groups: API with group-size validation and score recalculation (#140) and an "Adjust groups" section on the saved formation screen (#150).
+- Comparison of two saved formations: scores, competency coverage, weak competencies, group composition and a warning when the students differ (#166).
+
+**Courses, competencies and academic management**
+- Academic management for administrators: enrol students in a degree and assign teachers to curricular units. Teachers only see students of their degrees and record grades only for their own units (#146).
+- Course-specific competency catalogues: each degree publishes its own eight skills, and teachers configure the weights of their curricular units (#151).
 
 **Students**
-- Development goals: backend endpoints to add, list and delete goals per skill (#130).
-- Development goals screen for students, and goals shown as chips on the profile (#134).
-- Portfolio page with competencies and academic history, exportable as PDF (#129).
 - Onboarding wizard: 4-step self-assessment of the 8 skills for students without grades (#90).
 - First-login flow: students without competency data are sent to the onboarding wizard (#132).
+- Development goals: backend endpoints (#130) and a goals screen, with goals shown as chips on the profile (#134).
+- Portfolio page with competencies and academic history, exportable as PDF (#129).
+- Student workspace ("My activities"): projects linked to curricular units, teammates, active or completed projects and group messages (#155).
 
-**Accounts and security**
-- Account management endpoints for administrators: list, create and update users, change passwords (`/api/users`) (#88).
-- Authentication tests for login, tokens and role checks (#128).
-- Administrator user management screen with account creation, editing, activation and password resets (#136).
+**Administrators and teachers**
+- Dashboard with the number of students, ready profiles, cold-start students and formations, plus the latest formations (#138, #147).
+- User management screen: create and edit accounts, assign roles, link student accounts, activate or deactivate accounts and reset passwords (#88, #136).
 
-**User interface**
-- Shared UI kit (data table, form field, empty, error and loading states, confirmation dialog, status chip), used across the screens (#127).
-
-**Software quality**
-- Dashboard statistics endpoint restricted to administrators and teachers (#138).
-- JaCoCo coverage measurement and documented coverage baseline (#141).
+**Quality and security documentation**
+- Postman collection with automated checks for the main API endpoints and all three roles (`docs/postman`) (#137, #154).
+- JaCoCo coverage baseline (#141), SonarQube static analysis baseline (#157) and two measured quality improvements (#159) (`docs/quality`).
+- JMeter baseline and load tests (`docs/performance`) (#142).
+- Manual security tests, 96 scenarios (`docs/security/manual-security-tests.md`) (#156).
+- OWASP ZAP assessment (`docs/security/zap-assessment.md`) (#161).
+- Final design documentation (#143), UX review and demo rehearsal (#158).
 
 ### Changed
 - Student profile redesigned with a clearer competency visualization (#106).
+- Shared UI kit (data table, form field, empty, error and loading states, confirmation dialog, status chip) used across the screens (#127); the student list, student form and academic history were restyled with it (#149, #152).
+- Responsive and accessibility pass: every screen works at 360, 768 and 1280 px, has a meaningful page title and no console errors (#160).
+- Role rules updated: teachers may record grades for their assigned curricular units (#146).
 - API input is validated through DTOs, and errors are returned in one consistent format (#122).
 - README rewritten for the final version (#133).
 
@@ -47,12 +55,14 @@ First complete release. Sprint 3 added group formation, development goals, the p
 - Removed unused template files and set the correct page title (#89).
 - Filled test gaps from Sprint 2 (#92).
 - Extended matching regression and optimisation tests (#124).
+- User endpoints return 400 instead of 500 for passwords over 72 bytes and for names or emails over 255 characters, and the email format is now checked (#167).
 
 ### Known limitations
 - The JWT is stored in `localStorage`, and logout only removes it from the browser; the token is not revoked on the server (see `docs/auth.md`).
-- Not included in this release: the dashboard and statistics, the user management screen, the formation history screen, manual move and swap of students between groups, and comparison of two formations.
+- There is no limit on failed login attempts (manual security tests).
+- Open findings from the ZAP assessment: two requests that create the same email at the same time return 500 instead of 409 (#164), and the frontend is served without security headers (#165).
+- Group messages refresh every four seconds; there are no notifications, attachments or message search.
 - The frontend production bundle is larger than 500 kB (build warning only).
-- Pending functionality: dashboard UI, manual group adjustment UI, formation wizard API integration, persistent competency explanations and comparison of formations.
 
 ## [0.2.0] - 2026-11 (Sprint 2)
 

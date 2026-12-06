@@ -10,6 +10,13 @@ StudyMatch is a full-stack web application that helps teachers form balanced stu
 - **Competency profile:** a score for each of the 8 skills, calculated from grades or, when a student has no grades, from the onboarding questionnaire.
 - **Onboarding questionnaire:** new students rate themselves on the 8 skills the first time they log in.
 - **Group formation:** a wizard to choose students and a matching strategy, and a results screen that explains each group's competencies.
+- **Group adjustment and comparison:** move or swap students between groups (groups stay between 4 and 5 students), and compare two saved formations side by side.
+- **Formation history:** search and filter saved formations.
+- **Courses and competencies:** each degree has its own eight competencies; teachers set the weights of their curricular units.
+- **Academic management:** administrators enrol students in degrees and assign teachers to curricular units.
+- **Dashboard:** number of students, ready profiles, cold-start students and formations, and the latest formations.
+- **User management:** administrators create and edit accounts, activate or deactivate them and reset passwords.
+- **Student area:** development goals, a portfolio that can be saved as PDF, and "My activities" with projects, teammates and group messages.
 
 ## User roles
 
@@ -17,7 +24,7 @@ StudyMatch is a full-stack web application that helps teachers form balanced stu
 |---|---|
 | `ADMIN` | Manages user accounts, student records, courses and academic records. Can do everything a teacher can. |
 | `TEACHER` | Reads student records within assigned degrees, records grades for assigned curricular units, and creates and adjusts authorized group formations. See [academic management](docs/academic-management.md). |
-| `STUDENT` | Sees their own profile, history and competencies, and completes the onboarding questionnaire once. |
+| `STUDENT` | Sees their own profile, history, competencies, goals, portfolio and activities, completes the onboarding questionnaire once, and writes in their group's messages. |
 
 Full rules: [`docs/auth.md`](docs/auth.md).
 
@@ -135,6 +142,7 @@ Frontend (inside `frontend`):
 ```bash
 npm run lint    # ESLint, should print no errors
 npm run build   # production build in frontend/dist
+node --test     # unit tests in frontend/tests
 ```
 
 ## Documentation
@@ -142,6 +150,15 @@ npm run build   # production build in frontend/dist
 - [`docs/auth.md`](docs/auth.md): authentication, roles and permissions
 - [`docs/matching.md`](docs/matching.md): matching algorithm and group formation
 - [`docs/ui-decisions/`](docs/ui-decisions): UI and navigation decisions
+- [`docs/design.md`](docs/design.md): final design (architecture, data model, API, security)
+- [`docs/academic-management.md`](docs/academic-management.md) and [`docs/course-competencies.md`](docs/course-competencies.md): degrees, teaching assignments and competency catalogues
+- [`docs/student-workspace.md`](docs/student-workspace.md): student workspace and group messages
+- [`docs/postman/`](docs/postman): Postman collection for the main API endpoints
+- [`docs/quality/`](docs/quality): JaCoCo and SonarQube baselines and quality improvements
+- [`docs/performance/`](docs/performance): JMeter baseline and load tests
+- [`docs/security/`](docs/security): manual security tests and OWASP ZAP assessment
+- [`docs/ux-review.md`](docs/ux-review.md) and [`docs/demo-rehearsal.md`](docs/demo-rehearsal.md): UX review and demo plan
+- [`CHANGELOG.md`](CHANGELOG.md) and [`docs/release-notes-v1.0.0.md`](docs/release-notes-v1.0.0.md): changes and release notes
 
 ## Development workflow
 
