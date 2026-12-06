@@ -18,6 +18,7 @@ import AcademicHistory from './pages/AcademicHistory'
 import StudentProfile from './pages/StudentProfile'
 import Onboarding from './pages/Onboarding'
 import Portfolio from './pages/Portfolio'
+import Goals from './pages/Goals'
 import NotFound from './pages/NotFound'
 import RequireRole from './components/RequireRole'
 import RequireOnboarding from './components/RequireOnboarding'
@@ -94,6 +95,7 @@ if (sessionError) {
 
       {/* Administrator-only routes */}
       <Route element={<RequireRole roles={['ADMIN']} />}>
+        <Route path="/admin/users" element={<UserManagement />} />
         <Route path="/students/new" element={<StudentForm />} />
         <Route path="/students/:id/edit" element={<StudentForm />} />
       </Route>
@@ -124,6 +126,23 @@ if (sessionError) {
         element={
           <RequireRole roles={['STUDENT']}>
             <Portfolio />
+          </RequireRole>
+        }
+      />
+      {/* Goals: staff can open any student, a student only their own */}
+      <Route
+        path="/students/:id/goals"
+        element={
+          <RequireRole roles={['ADMIN', 'TEACHER', 'STUDENT']} ownStudent>
+            <Goals />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/me/goals"
+        element={
+          <RequireRole roles={['STUDENT']}>
+            <Goals />
           </RequireRole>
         }
       />
