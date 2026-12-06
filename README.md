@@ -1,86 +1,158 @@
 # StudyMatch
-StudyMatch is a full-stack software aimed at supporting formation of groups in academic settings and activities, matching students based on academic history, preferences, strengths, and personal goals instead of a randomized approach.
 
+StudyMatch is a full-stack web application that helps teachers form balanced study groups. Instead of random grouping, it matches students using their academic history and a self-assessment of eight skills, and explains why each group was formed.
 
-- Technology Stack:
-     - Front-end: React(JavaScript)
-     - Back-end: Java/SpringBoot
-     - Persistence: MySQL
-     - Build: Maven
- 
-- Prerequisites:
-     - IDE: Visual Studio Code
-     - Java Development Kit 17+
-     - Node.js 20.19+ and npm
-     - MySQL Server
-     - XAMPP (Recommended for local testing/development)
-       
- 
-  ----- INITIAL SETUP -----
-  1. Clone the Repository
-     ```
-     git clone https://github.com/your-org/studymatch.git
-     cd studymatch
-     ```
-  
-  --- Back-End ---   
-  1. Ensure MySQL Server/XAMPP is running and create a database named studymatch_db.
-  2. Update the application properties with your database credentials to allow the connection.
-  3. Build and run the project using Maven:
-     ```
-     mvn clean install
-     mvn spring-boot:run
-     ```
+## Main features
 
+- **Login and roles:** email and password login with JWT; separate access for administrators, teachers and students.
+- **Student management:** list, search, create and edit student records.
+- **Academic history:** course units and grades for each student.
+- **Competency profile:** a score for each of the 8 skills, calculated from grades or, when a student has no grades, from the onboarding questionnaire.
+- **Onboarding questionnaire:** new students rate themselves on the 8 skills the first time they log in.
+- **Group formation:** a wizard to choose students and a matching strategy, and a results screen that explains each group's competencies.
 
-   --- Front-End ---
+## User roles
 
-   Requirements:
-   - Node.js 20.19+ (LTS recommended) and npm
-   - The Back-End must be running on http://localhost:8080 for the application to load data. The front-end development server forwards every request starting with `/api` to this address (configured in `frontend/vite.config.js`).
+| Role | Main permissions |
+|---|---|
+| `ADMIN` | Manages user accounts, student records, courses and academic records. Can do everything a teacher can. |
+| `TEACHER` | Reads student records and profiles, creates and adjusts group formations. Cannot change grades. |
+| `STUDENT` | Sees their own profile, history and competencies, and completes the onboarding questionnaire once. |
 
-   Steps:
-   1. Open a new terminal and go to the front-end directory:
-```
-      cd frontend
-```
-   2. Install the dependencies (only needed the first time or when `package.json` changes):
-```
-      npm install
-```
-   3. Start the development server (Vite):
-```
-      npm run dev
-```
-   4. Open http://localhost:5173 in your browser.
+Full rules: [`docs/auth.md`](docs/auth.md).
 
-   Other useful commands (run inside `/frontend`):
+## Technologies
 
-```
-   npm run build     # create the production build in /dist
-   npm run preview   # preview the production build locally
-   npm run lint      # run ESLint to check code style
+| Part | Technology | Required version |
+|---|---|---|
+| Backend | Java, Spring Boot, Spring Security, JPA | Java 21, Spring Boot 4.1 |
+| Build | Maven (wrapper included, no install needed) | — |
+| Database | MySQL (XAMPP works) | MySQL 8 |
+| Frontend | React, Vite, Material UI | Node.js 20.19+ and npm |
+
+## Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Group-5-StudyMatch/studymatch.git
+cd studymatch
 ```
 
-   Testing:
-   - Automated front-end tests are not configured yet. For now, code quality is checked with `npm run lint`. A test framework (e.g. Vitest) can be added in a future sprint.
+### 2. Database
 
-   Troubleshooting:
-   - `npm install` fails: check your Node.js version with `node -v`.
-   - Port 5173 is already in use: stop the other process, or Vite will suggest the next free port in the terminal.
-   - No data is displayed or requests to `/api` fail: make sure the Back-End is running on port 8080.
+Start MySQL (for example from the XAMPP Control Panel) and create the database:
 
+```sql
+CREATE DATABASE studymatch_db;
+```
 
-  ----- DEVELOPMENT WORKFLOW -----
-  All development work must be traced back to a specific issue. Direct commits to the main branch are not allowed.
-  A team member cannot approve their own pull request. At least another team member must review the pull request for it to be merged into main. After merge, delete the branch.
+The tables are created automatically the first time the backend starts.
 
-  Branch Naming:
-      - feature/issue#-short-description
-      - bugfix/issue#-short-description
+### 3. Environment variables
 
+The backend reads its settings from environment variables. Use your own values; the ones below are placeholders.
 
-  ----- CODING STANDARDS & PRACTICES -----
-  Language: Every code variable, comments, and documentation must be written in English.
-  Design: SOLID principles are of crucial implementation as it will allow for a straight forward maintenance and introduction of new features in further development.
-  Traceability: Always reference the issue number in your commit messages. Example: Fixes #12 - Added student onboarding form
+| Variable | Required | Description |
+|---|---|---|
+| `DB_USERNAME` | No (default `root`) | MySQL user |
+| `DB_PASSWORD` | Yes | MySQL password (leave empty if your user has none) |
+| `JWT_SECRET` | Yes | Secret used to sign login tokens, at least 32 characters |
+| `ADMIN_EMAIL` | First run | Email of the first administrator account |
+| `ADMIN_PASSWORD` | First run | Password of the first administrator account |
+
+The administrator account is only created when the database has no users yet.
+
+Windows (PowerShell), in the same terminal you will start the backend from:
+
+```powershell
+$env:DB_PASSWORD="your-db-password"
+$env:JWT_SECRET="replace-with-a-random-string-of-32-or-more-characters"
+$env:ADMIN_EMAIL="admin@example.com"
+$env:ADMIN_PASSWORD="change-me"
+```
+
+macOS / Linux:
+
+```bash
+export DB_PASSWORD="your-db-password"
+export JWT_SECRET="replace-with-a-random-string-of-32-or-more-characters"
+export ADMIN_EMAIL="admin@example.com"
+export ADMIN_PASSWORD="change-me"
+```
+
+### 4. Start the backend
+
+```bash
+cd backend
+./mvnw spring-boot:run
+```
+
+On Windows use `.\mvnw.cmd spring-boot:run`. The API runs on http://localhost:8080.
+
+### 5. Start the frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. Requests to `/api` are forwarded to the backend on port 8080.
+
+## Demo dataset
+
+On startup the backend seeds:
+
+- the 8 skills,
+- a demo course with course units and skill mappings,
+- 23 demo students: 16 with academic records and 7 "cold-start" students who only have questionnaire answers.
+
+The students are only seeded when the students table is empty, so restarting the backend does not create duplicates.
+
+**Reset the demo data:** stop the backend, then drop and recreate the database and start the backend again.
+
+```sql
+DROP DATABASE studymatch_db;
+CREATE DATABASE studymatch_db;
+```
+
+This also deletes all user accounts, so set `ADMIN_EMAIL` and `ADMIN_PASSWORD` again before restarting.
+
+## Tests and code quality
+
+Backend tests use an in-memory H2 database, so MySQL does not need to be running:
+
+```bash
+cd backend
+./mvnw test
+```
+
+Frontend (inside `frontend`):
+
+```bash
+npm run lint    # ESLint, should print no errors
+npm run build   # production build in frontend/dist
+```
+
+## Documentation
+
+- [`docs/auth.md`](docs/auth.md): authentication, roles and permissions
+- [`docs/matching.md`](docs/matching.md): matching algorithm and group formation
+- [`docs/ui-decisions/`](docs/ui-decisions): UI and navigation decisions
+
+## Development workflow
+
+- Every change starts from an issue.
+- Branch names: `feature/<issue-number>-short-description` or `bugfix/<issue-number>-short-description`.
+- No direct commits to `main`. Open a pull request; another team member must review and approve it before it is merged. Delete the branch after the merge.
+
+## Troubleshooting
+
+- **Backend stops with "Communications link failure":** MySQL is not running, or `DB_PASSWORD` is wrong.
+- **Backend stops with "JWT secret must contain at least 32 bytes":** set `JWT_SECRET` to a longer value.
+- **Cannot log in on a fresh database:** `ADMIN_EMAIL` and `ADMIN_PASSWORD` were not set the first time the backend started. Drop and recreate the database and start again with both set.
+- **`npm install` fails:** check your Node.js version with `node -v`.
+- **No data in the frontend:** make sure the backend is running on port 8080.
