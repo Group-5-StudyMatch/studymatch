@@ -10,7 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import upt.group5.studymatch.dto.GroupExplanation;
 import upt.group5.studymatch.dto.MatchingGroupResult;
+import upt.group5.studymatch.model.Student;
 import upt.group5.studymatch.dto.MatchingResult;
 import upt.group5.studymatch.exception.InvalidGroupConfigurationException;
 import upt.group5.studymatch.model.FormationStrategy;
@@ -127,6 +129,23 @@ public class MatchingService {
                 groupResults,
                 excludedStudentIds
         );
+    }
+
+    // Use the same eligibility rule for the wizard and the generator.
+    @Transactional(readOnly = true)
+    public List<Long> getEligibleStudentIds() {
+        return studentRepository.findAll().stream()
+                .map(Student::getId)
+                .filter(eligibilityService::isEligible)
+                .sorted()
+                .toList();
+    }
+
+    // Reconstruct explanations for saved membership without rerunning matching.
+    @Transactional(readOnly = true)
+    public GroupExplanation explainSavedGroup(List<Long> memberIds, FormationStrategy strategy) {
+        return GroupExplanationCalculator.explain(
+                memberIds.stream().map(vectorService::buildVector).toList(), strategy);
     }
 
     private void validateInput(

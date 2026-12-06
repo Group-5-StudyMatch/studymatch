@@ -285,7 +285,8 @@ public class FormationService {
                             group.getId(),
                             group.getNumber(),
                             group.getScore(),
-                            result.getStudentIds()
+                            result.getStudentIds(),
+                            result.getExplanation()
                     )
             );
         }
@@ -384,6 +385,11 @@ public class FormationService {
         return names;
     }
 
+    @Transactional(readOnly = true)
+    public List<Long> getEligibleStudentIds() {
+        return matchingService.getEligibleStudentIds();
+    }
+
     // retrieves a specific formation with its groups and members
     @Transactional(readOnly = true)
     public FormationResponse getFormation(Long formationId) {
@@ -468,7 +474,8 @@ public class FormationService {
                             group.getId(),
                             group.getNumber(),
                             group.getScore(),
-                            memberIds
+                            memberIds,
+                            memberIds.isEmpty() ? null : matchingService.explainSavedGroup(memberIds, formation.getStrategy())
                     )
             );
         }

@@ -62,6 +62,8 @@ test('converts a saved formation into a valid formation result', () => {
   const result = savedFormationToResult(saved)
 
   assert.equal(isFormationResult(result), true)
+  assert.equal(result.id, 7)
+  assert.equal(result.name, 'Saved')
   assert.equal(result.groups[0].groupNumber, 1)
   assert.deepEqual(result.excludedStudentIds, [9])
 })
@@ -79,6 +81,17 @@ test('the saved result produces the same report as a generated result', () => {
   assert.equal(report.exclusions.length, 1)
   assert.equal(report.exclusions[0].name, 'Excluded Student')
   assert.equal(report.exclusions[0].reason, 'No data')
+})
+
+test('preserves server explanations in saved reports', () => {
+  const explanation = { coverageScore: 0.8, similarityScore: 0.7, weakThreshold: 0.5,
+    competencies: [{ skillName: 'Logic', maxScore: 0.8, documentedMaxScore: 0.8, weakSpot: false, missingEvidenceCount: 0, strongestStudentIds: [1] }] }
+  const result = savedFormationToResult({ ...saved, groups: [{ ...saved.groups[0], explanation }] })
+  assert.deepEqual(result.groups[0].explanation, explanation)
+  const report = buildFormationReport(result, [{ id: 1, name: 'Student 1' }])
+  assert.equal(report.groups[0].coverage, 0.8)
+  assert.equal(report.groups[0].similarity, 0.7)
+  assert.equal(report.groups[0].competencies[0].contributors[0].name, 'Student 1')
 })
 
 test('handles a formation without groups or excluded students', () => {
