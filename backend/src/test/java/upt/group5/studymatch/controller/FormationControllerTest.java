@@ -32,19 +32,28 @@ import upt.group5.studymatch.exception.ApiExceptionHandler;
 import upt.group5.studymatch.exception.InvalidGroupConfigurationException;
 import upt.group5.studymatch.model.FormationStrategy;
 import upt.group5.studymatch.service.FormationService;
+import upt.group5.studymatch.service.AcademicScopeService;
+import org.springframework.test.util.ReflectionTestUtils;
+import static org.mockito.Mockito.doThrow;
 
 class FormationControllerTest {
 
     private MockMvc mockMvc;
     private FormationService formationService;
+    private AcademicScopeService academicScope;
 
     @BeforeEach
     void setUp() {
 
         formationService = mock(FormationService.class);
+        academicScope = mock(AcademicScopeService.class);
+        // Standalone MockMvc does not perform Spring field injection.
+        FormationController controller = new FormationController(formationService);
+        ReflectionTestUtils.setField(controller, "academicScope", academicScope);
+        when(academicScope.canAccessFormation(1L)).thenReturn(true);
 
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new FormationController(formationService))
+                .standaloneSetup(controller)
                 .setControllerAdvice(new ApiExceptionHandler())
                 .build();
     }
@@ -372,6 +381,31 @@ class FormationControllerTest {
                 .andExpect(jsonPath("$.message").exists());
 
         verifyNoInteractions(formationService);
+    }
+
+    @Test
+    void shouldRejectFormationGenerationOutsideAcademicScope() throws Exception {
+        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "Outside academic scope"))
+                .when(academicScope).requireFormation(1L);
+        mockMvc.perform(post("/api/formations/1/generate"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(formationService);
+    }
+
+    @Test
+    void shouldHideFormationsOutsideAcademicScope() throws Exception {
+        FormationSummaryResponse visible = new FormationSummaryResponse(
+                1L, "Visible", FormationStrategy.COMPLEMENTARY,
+                LocalDateTime.of(2026, 12, 5, 10, 0), 10L, 4, 0, 1);
+        FormationSummaryResponse hidden = new FormationSummaryResponse(
+                2L, "Hidden", FormationStrategy.COMPLEMENTARY,
+                LocalDateTime.of(2026, 12, 5, 10, 0), 10L, 4, 0, 1);
+        when(formationService.getFormations()).thenReturn(List.of(visible, hidden));
+        when(academicScope.canAccessFormation(2L)).thenReturn(false);
+        mockMvc.perform(get("/api/formations"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(1));
     }
 
     // creates a response before or after group generation

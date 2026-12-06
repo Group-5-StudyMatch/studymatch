@@ -22,6 +22,11 @@ import upt.group5.studymatch.service.FormationService;
 @RequestMapping("/api/formations")
 public class FormationController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private upt.group5.studymatch.service.AcademicScopeService academicScope;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private upt.group5.studymatch.repository.StudentRepository studentRepository;
     private final FormationService formationService;
 
     public FormationController(FormationService formationService) {
@@ -34,6 +39,7 @@ public class FormationController {
             @Valid @RequestBody CreateFormationRequest request,
             Authentication authentication) {
 
+        academicScope.requireSelection(request.getStudentIds());
         String creatorEmail = authentication != null
                 ? authentication.getName()
                 : null;
@@ -54,6 +60,7 @@ public class FormationController {
     public ResponseEntity<FormationResponse> generateFormation(
             @PathVariable("formationId") Long formationId) {
 
+        academicScope.requireFormation(formationId);
         FormationResponse response =
                 formationService.generateFormation(formationId);
 
@@ -64,15 +71,20 @@ public class FormationController {
     @GetMapping
     public ResponseEntity<List<FormationSummaryResponse>> getFormations() {
 
-        return ResponseEntity.ok(
-                formationService.getFormations()
-        );
+        return ResponseEntity.ok(formationService.getFormations().stream()
+                .filter(f -> academicScope.canAccessFormation(f.getId())).toList());
     }
 
     // Preview eligibility with the same rule used by group generation.
     @GetMapping("/eligibility")
     public ResponseEntity<List<Long>> getEligibleStudentIds() {
-        return ResponseEntity.ok(formationService.getEligibleStudentIds());
+        var eligible = formationService.getEligibleStudentIds();
+        if (upt.group5.studymatch.service.AcademicScopeService.isTeacher()) {
+            var visible = academicScope.visibleStudents(studentRepository.findAll()).stream()
+                    .map(upt.group5.studymatch.model.Student::getId).collect(java.util.stream.Collectors.toSet());
+            eligible = eligible.stream().filter(visible::contains).toList();
+        }
+        return ResponseEntity.ok(eligible);
     }
 
     // retrieves a formation with its groups and members
@@ -80,8 +92,7 @@ public class FormationController {
     public ResponseEntity<FormationResponse> getFormation(
             @PathVariable("formationId") Long formationId) {
 
-        return ResponseEntity.ok(
-                formationService.getFormation(formationId)
-        );
+        academicScope.requireFormation(formationId);
+        return ResponseEntity.ok(formationService.getFormation(formationId));
     }
 }

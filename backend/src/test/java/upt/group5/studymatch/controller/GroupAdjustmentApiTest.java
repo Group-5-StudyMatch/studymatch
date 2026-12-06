@@ -66,11 +66,22 @@ class GroupAdjustmentApiTest {
     @MockitoBean
     private StudentCompetencyVectorService vectorService;
 
+    @Autowired private upt.group5.studymatch.repository.CourseRepository courses;
+    @Autowired private upt.group5.studymatch.repository.CourseUnitRepository units;
+    @Autowired private upt.group5.studymatch.repository.UserRepository users;
+    private upt.group5.studymatch.model.Course course;
+    private String teacherEmail;
     private Formation formation;
 
     @BeforeEach
     void setUp() {
 
+        course = courses.save(new upt.group5.studymatch.model.Course("Adjustment course"));
+        var unit = units.save(new upt.group5.studymatch.model.CourseUnit("Adjustment unit", course));
+        teacherEmail = "teacher-" + UUID.randomUUID() + "@test.com";
+        var teacher = new upt.group5.studymatch.model.User(teacherEmail, "hash", upt.group5.studymatch.model.Role.TEACHER);
+        teacher.setTeachingUnits(Set.of(unit));
+        users.save(teacher);
         // competency vectors are generated from the student id
         when(vectorService.buildVector(anyLong())).thenAnswer(invocation -> {
             long id = invocation.getArgument(0);
@@ -94,7 +105,7 @@ class GroupAdjustmentApiTest {
     // ---------- helpers ----------
 
     private RequestPostProcessor teacher() {
-        return user("teacher@test.com").roles("TEACHER");
+        return user(teacherEmail).roles("TEACHER");
     }
 
     private List<Student> newStudents(int count) {
@@ -105,9 +116,9 @@ class GroupAdjustmentApiTest {
             String identifier = UUID.randomUUID()
                     .toString().replace("-", "").substring(0, 8);
 
-            students.add(studentRepository.save(
-                    new Student(identifier, "Student " + identifier,
-                            identifier + "@test.com")));
+            var student = new Student(identifier, "Student " + identifier, identifier + "@test.com");
+            student.setCourse(course);
+            students.add(studentRepository.save(student));
         }
 
         return students;

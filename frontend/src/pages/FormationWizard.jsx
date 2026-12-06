@@ -27,6 +27,7 @@ export default function FormationWizard() {
   const students = useMemo(() => Array.isArray(data) ? data : [], [data])
   const [step, setStep] = useState(0)
   const [query, setQuery] = useState('')
+  const [courseFilter, setCourseFilter] = useState('ALL')
   const [selected, setSelected] = useState([])
   const [strategy, setStrategy] = useState('COMPLEMENTARY')
   const [submitting, setSubmitting] = useState(false)
@@ -34,7 +35,9 @@ export default function FormationWizard() {
   const draft = useRef({ key: null, id: null })
   const heading = useRef(null)
   const inFlight = useRef(false)
-  const visible = filterFormationStudents(students, query)
+  const courses = [...new Map(students.filter(s => s.courseId != null).map(s => [String(s.courseId), s.courseName])).entries()]
+  const cohort = students.filter(s => courseFilter === 'ALL' || (courseFilter === 'NONE' ? s.courseId == null : String(s.courseId) === courseFilter))
+  const visible = filterFormationStudents(cohort, query)
   const selectedSet = new Set(selected)
   const participants = students.filter((student) => selectedSet.has(student.id))
   const selectedIds = participants.map((student) => student.id)
@@ -42,6 +45,7 @@ export default function FormationWizard() {
   const someVisibleSelected = visible.some((student) => selectedSet.has(student.id))
   const { eligibleCount, excludedCount, sizes } = summarizeEligibility(participants, eligibleIds)
   const canContinue = name.trim().length > 0 && name.trim().length <= 255 && eligibilityReady && sizes !== null && !error && !loading && Array.isArray(data)
+  const mixedCourses = new Set(participants.map(s => s.courseId ?? 'unassigned')).size > 1
   const chosenStrategy = STRATEGIES.find((item) => item.value === strategy)
 
   function changeStep(next) {
@@ -62,7 +66,7 @@ export default function FormationWizard() {
   }
 
   async function submit() {
-    if (!canContinue || inFlight.current) return
+    if (!canContinue || mixedCourses || inFlight.current) return
     inFlight.current = true
     setSubmitting(true)
     setSubmitError(null)
@@ -111,6 +115,11 @@ export default function FormationWizard() {
                 {loading || (data == null && !error) ? <Stack direction="row" spacing={1} alignItems="center"><CircularProgress size={20} /><Typography role="status">Loading students…</Typography></Stack> : error || !Array.isArray(data) ? (
                   <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error || 'Unexpected student list response.'}</Alert>
                 ) : students.length === 0 ? <Alert severity="info">There are no students available.</Alert> : <>
+                  <TextField select label="Filter by course" value={courseFilter} onChange={(event) => { setCourseFilter(event.target.value); setSelected([]) }} slotProps={{ select: { native: true } }} fullWidth size="small">
+                    <option value="ALL">All available students</option>
+                    {courses.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                    {students.some(s => s.courseId == null) && <option value="NONE">Not enrolled</option>}
+                  </TextField>
                   <TextField type="search" label="Search students" value={query} onChange={(event) => setQuery(event.target.value)} fullWidth size="small" sx={fieldSx} />
                   <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} justifyContent="space-between">
                     <FormControlLabel control={<Checkbox checked={allVisibleSelected} indeterminate={someVisibleSelected && !allVisibleSelected} onChange={toggleVisible} disabled={visible.length === 0} />} label={`Select visible (${visible.length})`} />
@@ -153,10 +162,11 @@ export default function FormationWizard() {
                 </Box>
                 {submitError && <Alert severity="error" sx={{ overflowWrap: 'anywhere' }}>{submitError} If a draft was created, retrying the same selection and name reuses it.</Alert>}
               </>}
+              {mixedCourses && <Alert severity="warning">Choose students from a single course.</Alert>}
               <Divider />
               <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1}>
                 {step === 0 ? <Button component={Link} to="/formations" variant="outlined">Cancel</Button> : <Button onClick={() => changeStep(step - 1)} disabled={submitting} variant="outlined">Back</Button>}
-                {step < 2 ? <Button variant="contained" disabled={!canContinue} onClick={() => changeStep(step + 1)}>Continue</Button> : <Button variant="contained" disabled={!canContinue || submitting} onClick={submit} startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : undefined}>{submitting ? 'Generating…' : 'Generate formation'}</Button>}
+                {step < 2 ? <Button variant="contained" disabled={!canContinue || mixedCourses} onClick={() => changeStep(step + 1)}>Continue</Button> : <Button variant="contained" disabled={!canContinue || mixedCourses || submitting} onClick={submit} startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : undefined}>{submitting ? 'Generating…' : 'Generate formation'}</Button>}
               </Stack>
             </Stack>
           </Paper>

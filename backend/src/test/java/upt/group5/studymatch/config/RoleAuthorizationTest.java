@@ -185,12 +185,12 @@ class RoleAuthorizationTest {
                 .andExpect(status().isForbidden());
     }
 
-    // prevent teachers from adding academic records
+    // prevent teachers without assignments from adding academic records
     @Test
     @WithMockUser(roles = "TEACHER")
-    void teacherCannotCreateAcademicRecords() throws Exception {
+    void unassignedTeacherCannotCreateAcademicRecords() throws Exception {
 
-        // academic records can only be created by admins
+        // this mock teacher has no academic assignment
         mockMvc.perform(
                 post("/api/students/1/academic-records")
         ).andExpect(status().isForbidden());

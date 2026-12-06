@@ -94,7 +94,11 @@ public class SecurityConfig {
                     .requestMatchers(
                             HttpMethod.POST,
                             "/api/students/{studentId}/academic-records")
-                    .hasRole("ADMIN")
+                    .access((authentication, context) -> new AuthorizationDecision(
+                            authentication.get().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))
+                            || (authentication.get().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_TEACHER"))
+                            && studentAuthorizationService.canAccessStudent(authentication.get(),
+                                    parseStudentId(context.getVariables().get("studentId"))))))
 
                     .requestMatchers(
                             HttpMethod.GET,
@@ -147,6 +151,8 @@ public class SecurityConfig {
                             studentAuthorizationService.isOwnStudent(
                                     authentication.get(),
                                     parseStudentId(context.getVariables().get("studentId")))))
+
+                    .requestMatchers("/api/academic-admin/**").hasRole("ADMIN")
 
                     // courses
                     .requestMatchers(HttpMethod.POST, "/api/courses")

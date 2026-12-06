@@ -73,6 +73,9 @@ class FormationIntegrationTest {
     @MockitoBean
     private MatchingService matchingService;
 
+    @Autowired private upt.group5.studymatch.repository.CourseRepository courses;
+    @Autowired private upt.group5.studymatch.repository.CourseUnitRepository units;
+
     private User teacher;
     private User admin;
     private List<Long> studentIds;
@@ -93,6 +96,11 @@ class FormationIntegrationTest {
                 Role.ADMIN
         ));
 
+        var course = courses.save(new upt.group5.studymatch.model.Course("Formation test course"));
+        var unit = units.save(new upt.group5.studymatch.model.CourseUnit("Formation test unit", course));
+        teacher.setTeachingUnits(java.util.Set.of(unit));
+        teacher = userRepository.save(teacher);
+
         // create students for formation testing
         studentIds = new ArrayList<>();
 
@@ -111,6 +119,8 @@ class FormationIntegrationTest {
                     )
             );
 
+            student.setCourse(course);
+            studentRepository.save(student);
             studentIds.add(student.getId());
         }
 

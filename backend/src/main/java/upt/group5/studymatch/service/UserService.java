@@ -149,6 +149,7 @@ public class UserService {
 
         if (newRole != null) {
             user.setRole(newRole);
+            if (newRole != Role.TEACHER) user.getTeachingUnits().clear();
 
             // only STUDENT accounts are linked to a student record
             if (newRole != Role.STUDENT) {

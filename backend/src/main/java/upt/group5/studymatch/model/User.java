@@ -11,6 +11,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.JoinTable;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "users")
@@ -39,6 +43,18 @@ public class User {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "student_id", unique = true)
     private Student student;
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "teacher_course_units",
+            joinColumns = @JoinColumn(name = "teacher_id"),
+            inverseJoinColumns = @JoinColumn(name = "course_unit_id"))
+    private Set<CourseUnit> teachingUnits = new HashSet<>();
+
+    public Set<CourseUnit> getTeachingUnits() { return teachingUnits; }
+    public void setTeachingUnits(Set<CourseUnit> units) {
+        teachingUnits.clear();
+        teachingUnits.addAll(units);
+    }
 
     public User() {
     }

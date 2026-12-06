@@ -16,7 +16,7 @@ StudyMatch is a full-stack web application that helps teachers form balanced stu
 | Role | Main permissions |
 |---|---|
 | `ADMIN` | Manages user accounts, student records, courses and academic records. Can do everything a teacher can. |
-| `TEACHER` | Reads student records and profiles, creates and adjusts group formations. Cannot change grades. |
+| `TEACHER` | Reads student records within assigned degrees, records grades for assigned curricular units, and creates and adjusts authorized group formations. See [academic management](docs/academic-management.md). |
 | `STUDENT` | Sees their own profile, history and competencies, and completes the onboarding questionnaire once. |
 
 Full rules: [`docs/auth.md`](docs/auth.md).

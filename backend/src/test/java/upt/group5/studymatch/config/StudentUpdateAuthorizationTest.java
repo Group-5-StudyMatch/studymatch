@@ -215,13 +215,14 @@ class StudentUpdateAuthorizationTest {
                 .andExpect(status().isOk());
     }
 
-    // verify that teachers can access any student profile
+    // A teacher without assignments cannot read a student's profile.
     @Test
-    void teacherCanAccessAnyStudent() throws Exception {
+    void unassignedTeacherCannotAccessStudent() throws Exception {
 
         mockMvc.perform(get("/api/students/" + otherStudent.getId())
                 .header("Authorization", "Bearer " + teacherToken))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
     }
 
     // prevent admins from submitting student onboarding
