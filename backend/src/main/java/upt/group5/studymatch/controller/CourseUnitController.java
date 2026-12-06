@@ -25,6 +25,9 @@ import upt.group5.studymatch.repository.CourseUnitRepository;
 @RequestMapping("/api/course-units")
 public class CourseUnitController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private upt.group5.studymatch.service.AcademicScopeService academicScope;
+
     private final CourseUnitRepository courseUnitRepository;
     private final CourseRepository courseRepository;
 
@@ -58,7 +61,12 @@ public class CourseUnitController {
 
     @GetMapping
     public List<CourseUnitResponseDTO> getAllCourseUnits() {
-        return courseUnitRepository.findAll().stream().map(this::toDTO).toList();
+        var units = courseUnitRepository.findAll();
+        if (upt.group5.studymatch.service.AcademicScopeService.isTeacher()) {
+            var allowed = academicScope.visibleUnitIds();
+            units = units.stream().filter(u -> allowed.contains(u.getId())).toList();
+        }
+        return units.stream().map(this::toDTO).toList();
     }
 
     private CourseUnitResponseDTO toDTO(CourseUnit unit) {

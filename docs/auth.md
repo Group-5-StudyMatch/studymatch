@@ -7,7 +7,7 @@ Permissions must be enforced by the backend. Hiding a button or page in the fron
 ## 1.1 Sources of the Decisions
 
 - **D3 (#45) requirements:** `ADMIN`, `TEACHER`, and `STUDENT` roles; email/password login; BCrypt password hashing; JWT expiration after eight hours; a `studentId` field linking student accounts to student records; initial administrator credentials provided by `ADMIN_EMAIL` and `ADMIN_PASSWORD`; JWT storage in `localStorage` as a known limitation; and a permission matrix covering all endpoints.
-- **Agreed proposals:** only administrators create accounts; students edit non-academic personal information, goals, and preferences; group members may see shared competencies but not grades; goals are private by default and shared by student choice; access to a former group member ends when there is no longer a shared active group; teachers may read necessary academic data but not change grades; logout removes the local token without immediate server-side revocation; and the additional security rules described below.
+- **Agreed proposals:** only administrators create accounts; students edit non-academic personal information, goals, and preferences; group members may see shared competencies but not grades; goals are private by default and shared by student choice; access to a former group member ends when there is no longer a shared active group; teachers may read necessary academic data within assigned courses and enter grades for assigned curricular units; logout removes the local token without immediate server-side revocation; and the additional security rules described below.
 - **Subject to team approval:** restricting student-to-student profile access to members of the same active group, configurable goal visibility, and the exact paths of new endpoints. These decisions extend or clarify the original issue.
 
 # 2. User Roles and Responsibilities
@@ -20,9 +20,9 @@ Only `ADMIN` may create user accounts, assign roles, and link a `STUDENT` accoun
 
 ## 2.2 TEACHER
 
-A teacher may read student records, profiles, and academic information necessary for teaching and group formation, but may not change grades. Teachers may create, view, and adjust group formations and access the dashboard.
+A teacher may read student records, profiles, and academic information within degrees associated with assigned curricular units, and may enter grades only for assigned units in the student’s enrolled degree. Teachers may create, view, and adjust group formations and access the dashboard.
 
-Teachers may not create accounts, assign roles, administer courses, or modify academic records unless a later team decision explicitly grants these permissions.
+Teachers may not create accounts, assign roles, administer courses, or modify teaching assignments or enrollments. See [academic management](academic-management.md).
 
 ## 2.3 STUDENT
 
@@ -124,7 +124,7 @@ The following **20 HTTP endpoints** were identified in the current StudyMatch co
 | GET | `/api/students` | ✓ | ✓ | — | Administrative/educational listing; no private bulk listing for students |
 | GET | `/api/students/{id}` | ✓ | ✓ | Own | Student access only when `id == studentId` |
 | PUT | `/api/students/{id}` | ✓ | — | Limited | Students may update only their own name; all other request fields are rejected |
-| POST | `/api/students/{studentId}/academic-records` | ✓ | — | — | Academic-record changes are reserved for administrators |
+| POST | `/api/students/{studentId}/academic-records` | ✓ | Assigned | — | Teachers can grade only assigned units in the student’s enrolled degree |
 | GET | `/api/students/{studentId}/academic-records` | ✓ | ✓ | Own | Teacher access is limited to authorized educational purposes |
 | GET | `/api/students/{studentId}/competencies` | ✓ | ✓ | Own | Peers' shared competencies must be served through a restricted shared-profile response |
 | POST | `/api/students/{studentId}/onboarding` | — | — | Own | A student may submit only their own onboarding questionnaire |

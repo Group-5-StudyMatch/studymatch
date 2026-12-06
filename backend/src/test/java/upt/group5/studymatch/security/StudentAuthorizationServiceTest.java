@@ -21,6 +21,7 @@ class StudentAuthorizationServiceTest {
 
     private UserRepository userRepository;
     private StudentAuthorizationService authorizationService;
+    private upt.group5.studymatch.service.AcademicScopeService scope;
 
     // prepare the repository and service before each test
     @BeforeEach
@@ -30,7 +31,7 @@ class StudentAuthorizationServiceTest {
         userRepository = mock(UserRepository.class);
 
         authorizationService =
-            new StudentAuthorizationService(userRepository);
+            new StudentAuthorizationService(userRepository, scope = mock(upt.group5.studymatch.service.AcademicScopeService.class));
     }
 
     // create an authenticated user with the required role
@@ -81,15 +82,13 @@ class StudentAuthorizationServiceTest {
         );
     }
 
-    // verify that a teacher can access any student
+    // A teacher without assignments cannot read a student.
     @Test
-    void teacherCanAccessAnyStudent() {
+    void unassignedTeacherCannotAccessStudent() {
         Authentication authentication =
             createAuthentication(Role.TEACHER, null, true);
 
-        assertTrue(
-            authorizationService.canAccessStudent(authentication, 1L)
-        );
+        assertFalse(authorizationService.canAccessStudent(authentication, 1L));
     }
 
     // verify that a student can access their own records

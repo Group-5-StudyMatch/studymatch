@@ -66,6 +66,9 @@ class DevelopmentGoalApiTest {
 
     private MockMvc mockMvc;
 
+    @Autowired private upt.group5.studymatch.repository.CourseRepository courses;
+    @Autowired private upt.group5.studymatch.repository.CourseUnitRepository units;
+    private upt.group5.studymatch.model.CourseUnit teachingUnit;
     private Student student;
     private Student otherStudent;
     private Skill skill;
@@ -86,6 +89,12 @@ class DevelopmentGoalApiTest {
                 new Student("20268001", "Goal Student", "goal.api1@example.com"));
         otherStudent = studentRepository.saveAndFlush(
                 new Student("20268002", "Other Student", "goal.api2@example.com"));
+        var course = courses.save(new upt.group5.studymatch.model.Course("Goals course"));
+        teachingUnit = units.save(new upt.group5.studymatch.model.CourseUnit("Goals unit", course));
+        student.setCourse(course);
+        otherStudent.setCourse(course);
+        studentRepository.saveAndFlush(student);
+        studentRepository.saveAndFlush(otherStudent);
         skill = skillRepository.saveAndFlush(new Skill("Goal API Skill"));
 
         studentToken = tokenFor("goal.api1.user@example.com", Role.STUDENT, student);
@@ -101,6 +110,7 @@ class DevelopmentGoalApiTest {
         user.setName("Test " + role.name());
         user.setActive(true);
         user.setStudent(linkedStudent);
+        if (role == Role.TEACHER) user.setTeachingUnits(java.util.Set.of(teachingUnit));
         user = userRepository.saveAndFlush(user);
 
         return "Bearer " + jwtService.generateToken(user);
@@ -170,10 +180,10 @@ class DevelopmentGoalApiTest {
     }
 
     @Test
-    void shouldReturn404WhenTeacherReadsGoalsOfUnknownStudent() throws Exception {
+    void shouldReturn403WhenTeacherReadsGoalsOfUnknownStudent() throws Exception {
 
         getGoals(teacherToken, 999999L)
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
     }
 
     @Test

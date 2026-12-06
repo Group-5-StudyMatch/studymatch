@@ -16,6 +16,7 @@ export default function StudentList() {
     { field: 'institutionalNumber', header: 'Number' },
     { field: 'name', header: 'Name' },
     { field: 'email', header: 'Email' },
+    { field: 'courseName', header: 'Course', render: (s) => s.courseName || 'Not enrolled' },
     {
       field: 'actions',
       header: 'Actions',

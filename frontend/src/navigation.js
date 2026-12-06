@@ -16,6 +16,7 @@ import DescriptionIcon from '@mui/icons-material/Description'
 const NAV_ITEMS = [
   { label: 'Dashboard', to: '/dashboard', icon: DashboardIcon, roles: ['ADMIN', 'TEACHER'], ready: false },
   { label: 'Users', to: '/admin/users', icon: ManageAccountsIcon, roles: ['ADMIN'], ready: true },
+  { label: 'Academic management', to: '/admin/academics', icon: SchoolIcon, roles: ['ADMIN'], ready: true },
   { label: 'Students', to: '/students', icon: PeopleIcon, roles: ['ADMIN', 'TEACHER'], ready: true },
   { label: 'Courses', to: '/admin/courses', icon: SchoolIcon, roles: ['ADMIN'], ready: false },
   { label: 'Course units', to: '/admin/course-units', icon: MenuBookIcon, roles: ['ADMIN'], ready: false },
@@ -42,6 +43,7 @@ const LABELS = {
   formations: 'Formations',
   dashboard: 'Dashboard',
   users: 'Users',
+  academics: 'Academic management',
   courses: 'Courses',
   'course-units': 'Course units',
   'academic-records': 'Academic records',

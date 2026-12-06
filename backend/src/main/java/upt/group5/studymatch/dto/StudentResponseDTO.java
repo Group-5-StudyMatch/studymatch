@@ -6,6 +6,12 @@ public class StudentResponseDTO {
     private String institutionalNumber;
     private String name;
     private String email;
+    private Long courseId;
+    private String courseName;
+
+    public Long getCourseId() { return courseId; }
+    public String getCourseName() { return courseName; }
+    public void setCourse(Long id, String name) { courseId = id; courseName = name; }
 
     public StudentResponseDTO() {
     }

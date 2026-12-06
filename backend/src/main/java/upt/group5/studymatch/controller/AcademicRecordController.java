@@ -22,6 +22,9 @@ import upt.group5.studymatch.service.AcademicRecordService;
 @RequestMapping("/api/students/{studentId}/academic-records")
 public class AcademicRecordController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private upt.group5.studymatch.service.AcademicScopeService academicScope;
+
     private final AcademicRecordService academicRecordService;
 
     public AcademicRecordController(
@@ -34,6 +37,9 @@ public class AcademicRecordController {
             @PathVariable Long studentId,
             @Valid @RequestBody AcademicRecordRequestDTO request) {
 
+        if (upt.group5.studymatch.service.AcademicScopeService.isTeacher()) {
+            academicScope.requireGrade(studentId, request.getCourseUnitId());
+        }
         AcademicRecord record = academicRecordService.addAcademicRecord(
             studentId,
             request.getCourseUnitId(),

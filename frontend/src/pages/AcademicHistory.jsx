@@ -45,7 +45,7 @@ export default function AcademicHistory() {
 
   const { user } = useCurrentUser()
   const isStudent = user.role === 'STUDENT'
-  const canAddGrades = user.role === 'ADMIN'
+  const canAddGrades = ['ADMIN', 'TEACHER'].includes(user.role)
 
   const id = isStudent
     ? String(user.studentId)
@@ -64,6 +64,9 @@ export default function AcademicHistory() {
   )
 
 
+  const availableUnits = (units.data || []).filter(u =>
+    user.role === 'ADMIN' || (student.data?.courseId != null && u.course?.id === student.data.courseId))
+
   // set up the standard form state variables
   const [form, setForm] = useState(EMPTY)
   const [fieldErrors, setFieldErrors] = useState({})
@@ -81,7 +84,7 @@ export default function AcademicHistory() {
   // validates the data before sending it to the backend.
   const validate = () => {
     const errors = {}
-    if (!form.courseUnitId) errors.courseUnitId = 'Choose a course unit'
+    if (!availableUnits.some(u => String(u.id) === String(form.courseUnitId))) errors.courseUnitId = 'Choose an authorized course unit'
     if (!form.assessmentName.trim()) errors.assessmentName = 'Required'
 
     // convert the grade string into a number for math checks
@@ -97,7 +100,7 @@ export default function AcademicHistory() {
 
   // the user clicked "Add grade"
   const handleSubmit = (e) => {
-    if (!canAddGrades) return // sanity check - only admins can add grades
+    if (!canAddGrades) return // only authorized staff can add grades
     e.preventDefault() // stop the page from reloading
     setSaveError(null) // clear old errors
 
@@ -153,6 +156,7 @@ export default function AcademicHistory() {
       {student.error && <ErrorState message={student.error} onRetry={student.reload} />}
 
 
+      {student.data && <p>Course: {student.data.courseName || 'Not enrolled'}</p>}
       <h2>Grades</h2>
       {records.error ? (
         <ErrorState message={records.error} onRetry={records.reload} />
@@ -173,12 +177,12 @@ export default function AcademicHistory() {
           {units.error && <ErrorState message={units.error} onRetry={units.reload} />}
 
 
-          {units.data && units.data.length === 0 && (
-            <EmptyState message="No course units exist yet. Create them in the backend first." />
+          {units.data && availableUnits.length === 0 && (
+            <EmptyState message="No authorized course units for this student. Ask an administrator to check the enrollment and teaching assignments." />
           )}
 
 
-          {units.data && units.data.length > 0 && (
+          {units.data && availableUnits.length > 0 && (
             <form onSubmit={handleSubmit} noValidate style={{ maxWidth: 420 }}>
 
               <FormField
@@ -189,7 +193,7 @@ export default function AcademicHistory() {
                 onChange={handleChange}
                 error={fieldErrors.courseUnitId}
               >
-                {units.data.map((u) => (
+                {availableUnits.map((u) => (
                   <MenuItem key={u.id} value={u.id}>
                     {u.name}{u.course ? ` (${u.course.name})` : ''}
                   </MenuItem>
