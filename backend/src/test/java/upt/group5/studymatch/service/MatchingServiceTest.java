@@ -54,6 +54,34 @@ class MatchingServiceTest {
         );
     }
 
+    @Test
+    void shouldExplainSavedMembersWithoutGeneratingNewGroups() {
+        for (long id : List.of(1L, 2L, 3L, 4L)) {
+            when(vectorService.buildVector(id)).thenReturn(new StudentCompetencyVector(
+                    id, Collections.nCopies(8, 0.75)));
+        }
+        var explanation = service.explainSavedGroup(List.of(1L, 2L, 3L, 4L), FormationStrategy.COMPLEMENTARY);
+        assertEquals(8, explanation.competencies().size());
+        assertEquals(0.75, explanation.coverageScore(), DELTA);
+        assertEquals(1.0, explanation.similarityScore(), DELTA);
+        verifyNoInteractions(studentRepository, eligibilityService);
+    }
+
+    @Test
+    void shouldReturnOnlyEligibleStudentIdsInOrder() {
+        var first = mock(upt.group5.studymatch.model.Student.class);
+        var second = mock(upt.group5.studymatch.model.Student.class);
+        var third = mock(upt.group5.studymatch.model.Student.class);
+        when(first.getId()).thenReturn(1L);
+        when(second.getId()).thenReturn(2L);
+        when(third.getId()).thenReturn(3L);
+        when(studentRepository.findAll()).thenReturn(List.of(third, second, first));
+        when(eligibilityService.isEligible(1L)).thenReturn(true);
+        when(eligibilityService.isEligible(3L)).thenReturn(true);
+        assertEquals(List.of(1L, 3L), service.getEligibleStudentIds());
+        verifyNoInteractions(vectorService);
+    }
+
     // verify that complementary matching generates groups with high skill coverage
     @Test
     void shouldGenerateComplementaryFormation() {

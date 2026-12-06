@@ -1,8 +1,10 @@
 import axiosClient from './axiosClient'
 
-// Integration seam: align this URL and payload with the G5 controller when merged.
-export const generateFormation = (studentIds, strategy) =>
-  axiosClient.post('/formations/generate', { studentIds, strategy })
+export const createFormation = (request) => axiosClient.post('/formations', request)
+
+export const generateFormation = (id) => axiosClient.post(`/formations/${id}/generate`)
+
+export const getFormationEligibility = () => axiosClient.get('/formations/eligibility')
 
 export const getFormations = () => axiosClient.get('/formations')
 

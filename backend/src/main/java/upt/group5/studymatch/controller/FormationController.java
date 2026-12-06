@@ -69,6 +69,12 @@ public class FormationController {
         );
     }
 
+    // Preview eligibility with the same rule used by group generation.
+    @GetMapping("/eligibility")
+    public ResponseEntity<List<Long>> getEligibleStudentIds() {
+        return ResponseEntity.ok(formationService.getEligibleStudentIds());
+    }
+
     // retrieves a formation with its groups and members
     @GetMapping("/{formationId}")
     public ResponseEntity<FormationResponse> getFormation(
