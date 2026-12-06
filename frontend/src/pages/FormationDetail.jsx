@@ -1,11 +1,12 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Button, Stack } from '@mui/material'
+import { Box, Button, Stack } from '@mui/material'
 
 import { useFetch } from '../hooks/useFetch'
 import { getFormation } from '../api/formationApi'
 import { getStudents } from '../api/studentApi'
 import ErrorState from '../components/ui/ErrorState'
 import PageSkeleton from '../components/ui/PageSkeleton'
+import GroupAdjustment from '../components/GroupAdjustment'
 import { buildParticipants, savedFormationToResult } from '../utils/formationHistory'
 import FormationResults from './FormationResults'
 
@@ -46,12 +47,25 @@ function FormationDetailContent({ id }) {
     return <PageSkeleton label="Loading formation" />
   }
 
+  const studentName = (studentId) =>
+    students.data.find((s) => String(s.id) === String(studentId))?.name ?? `Student ${studentId}`
+
   return (
-    <FormationResults
-      result={savedFormationToResult(formation.data)}
-      participants={buildParticipants(formation.data, students.data)}
-      onNewFormation={() => navigate('/formations/new')}
-      saved
-    />
+    <Stack spacing={2.5} sx={{ minWidth: 0 }}>
+      <FormationResults
+        result={savedFormationToResult(formation.data)}
+        participants={buildParticipants(formation.data, students.data)}
+        onNewFormation={() => navigate('/formations/new')}
+        saved
+      />
+      {/* manual move and swap; the formation is loaded again after each change */}
+      <Box sx={{ maxWidth: 1120, mx: 'auto', width: '100%' }}>
+        <GroupAdjustment
+          formation={formation.data}
+          studentName={studentName}
+          onChanged={formation.reload}
+        />
+      </Box>
+    </Stack>
   )
 }
