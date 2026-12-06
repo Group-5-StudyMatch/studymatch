@@ -180,7 +180,12 @@ export default function FormationHistory() {
             matching is not run again.
           </Typography>
         </Box>
-        {newFormationButton}
+        <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+          <Button component={Link} to="/formations/compare" variant="outlined">
+            Compare formations
+          </Button>
+          {newFormationButton}
+        </Stack>
       </Stack>
 
       {content}
