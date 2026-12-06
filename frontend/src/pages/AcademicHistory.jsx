@@ -12,8 +12,9 @@ import {
   getCourseUnits,
 } from '../api/academicApi'
 
-// MUI menu item for the course unit dropdown
-import { MenuItem } from '@mui/material'
+// MUI components for the layout, buttons and the course unit dropdown
+import { Box, Button, MenuItem, Stack, Typography } from '@mui/material'
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 
 // shared UI kit: loading, empty and error states, table and form field
 import DataTable from '../components/ui/DataTable'
@@ -24,6 +25,7 @@ import PageSkeleton from '../components/ui/PageSkeleton'
 
 // grab the current user so we can check if they are a student or an admin
 import { useCurrentUser } from '../hooks/useCurrentUser'
+import { useToast } from '../hooks/useToast'
 
 // a blank slate for the form so we can easily reset it later
 const EMPTY = { courseUnitId: '', assessmentName: '', grade: '' }
@@ -44,6 +46,8 @@ export default function AcademicHistory() {
   const { id: routeId } = useParams()
 
   const { user } = useCurrentUser()
+  // shows the green message after a grade is saved
+  const toast = useToast()
   const isStudent = user.role === 'STUDENT'
   const canAddGrades = ['ADMIN', 'TEACHER'].includes(user.role)
 
@@ -118,6 +122,7 @@ export default function AcademicHistory() {
       grade: Number(form.grade),
     })
       .then(() => {
+        toast.success('Grade added.')
         setForm({ ...EMPTY, courseUnitId: form.courseUnitId })
 
         // refresh the grades table   
@@ -141,50 +146,64 @@ export default function AcademicHistory() {
     { field: 'assessmentName', header: 'Assessment' },
     { field: 'grade', header: 'Grade' },
   ]
+  // the page title comes from the app shell, so there is no <h1> here
   return (
-    <>
-
-      <p>
-        <Link to={isStudent ? '/me/profile' : '/students'}>
+    <Stack spacing={3}>
+      <Box>
+        <Button
+          component={Link}
+          to={isStudent ? '/me/profile' : '/students'}
+          startIcon={<ArrowBackIcon />}
+          sx={{ px: 0 }}
+        >
           {isStudent ? 'Back to my profile' : 'Back to students'}
-        </Link>
-      </p>
+        </Button>
 
+        {student.loading && <PageSkeleton rows={1} label="Loading student" />}
+        {student.error && <ErrorState message={student.error} onRetry={student.reload} />}
+        {student.data && (
+          <>
+            <Typography variant="h5" component="h2">
+              {student.data.name}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Course: {student.data.courseName || 'Not enrolled'}
+            </Typography>
+          </>
+        )}
+      </Box>
 
-      <h1>Academic history{student.data ? `: ${student.data.name}` : ''}</h1>
-      {student.loading && <PageSkeleton rows={1} label="Loading student" />}
-      {student.error && <ErrorState message={student.error} onRetry={student.reload} />}
-
-
-      {student.data && <p>Course: {student.data.courseName || 'Not enrolled'}</p>}
-      <h2>Grades</h2>
-      {records.error ? (
-        <ErrorState message={records.error} onRetry={records.reload} />
-      ) : (
-        <DataTable
-          columns={gradeColumns}
-          rows={records.data ?? []}
-          loading={records.loading || records.data === null}
-          emptyMessage="No academic records yet."
-          ariaLabel="Grades"
-        />
-      )}
+      <Box>
+        <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+          Grades
+        </Typography>
+        {records.error ? (
+          <ErrorState message={records.error} onRetry={records.reload} />
+        ) : (
+          <DataTable
+            columns={gradeColumns}
+            rows={records.data ?? []}
+            loading={records.loading || records.data === null}
+            emptyMessage="No academic records yet."
+            ariaLabel="Grades"
+          />
+        )}
+      </Box>
 
       {canAddGrades && (
-        <>
-          <h2>Add a grade</h2>
+        <Box>
+          <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+            Add a grade
+          </Typography>
           {units.loading && <PageSkeleton rows={2} label="Loading course units" />}
           {units.error && <ErrorState message={units.error} onRetry={units.reload} />}
-
 
           {units.data && availableUnits.length === 0 && (
             <EmptyState message="No authorized course units for this student. Ask an administrator to check the enrollment and teaching assignments." />
           )}
 
-
           {units.data && availableUnits.length > 0 && (
-            <form onSubmit={handleSubmit} noValidate style={{ maxWidth: 420 }}>
-
+            <Box component="form" onSubmit={handleSubmit} noValidate sx={{ maxWidth: 420 }}>
               <FormField
                 select
                 name="courseUnitId"
@@ -200,7 +219,6 @@ export default function AcademicHistory() {
                 ))}
               </FormField>
 
-
               <FormField
                 name="assessmentName"
                 label="Assessment name"
@@ -209,7 +227,6 @@ export default function AcademicHistory() {
                 placeholder="e.g. Teste 1"
                 error={fieldErrors.assessmentName}
               />
-
 
               <FormField
                 name="grade"
@@ -221,19 +238,19 @@ export default function AcademicHistory() {
                 error={fieldErrors.grade}
               />
 
+              {saveError && (
+                <Box sx={{ mt: 2 }}>
+                  <ErrorState message={saveError} />
+                </Box>
+              )}
 
-              {saveError && <ErrorState message={saveError} />}
-
-
-              <button type="submit" disabled={saving}>
-                {saving ? 'Saving...' : 'Add grade'}
-              </button>
-            </form>
-
+              <Button type="submit" variant="contained" disabled={saving} sx={{ mt: 2 }}>
+                {saving ? 'Saving…' : 'Add grade'}
+              </Button>
+            </Box>
           )}
-        </>
+        </Box>
       )}
-
-    </>
+    </Stack>
   )
 }
