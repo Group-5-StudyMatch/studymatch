@@ -2,6 +2,7 @@ package upt.group5.studymatch.service;
 
 import java.util.List;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -63,7 +64,7 @@ public class UserService {
         Role role = parseRole(request.getRole());
         Long studentId = request.getStudentId();
 
-        // A STUDENT account needs a student record; the others must not have one
+        // a student account needs a student record; the others must not have one
         if (role == Role.STUDENT) {
             if (studentId == null) {
                 throw badRequest("studentId is required for STUDENT accounts");
@@ -106,7 +107,16 @@ public class UserService {
         user.setName(request.getName().trim());
         user.setStudent(student);
 
-        return UserResponseDTO.from(userRepository.save(user));
+        // flush the insert to detect concurrent duplicate account creation
+        try {
+            return UserResponseDTO.from(userRepository.saveAndFlush(user));
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A user with this email already exists",
+                    ex
+            );
+        }
     }
 
     @Transactional
@@ -121,7 +131,7 @@ public class UserService {
 
         User user = findUser(id);
 
-        // Validate everything first, then change the user
+        // validate everything first, then change the user
         if (request.getName() != null && request.getName().isBlank()) {
             throw badRequest("Name cannot be blank");
         }
@@ -151,7 +161,7 @@ public class UserService {
             user.setRole(newRole);
             if (newRole != Role.TEACHER) user.getTeachingUnits().clear();
 
-            // only STUDENT accounts are linked to a student record
+            // only student accounts are linked to a student record
             if (newRole != Role.STUDENT) {
                 user.setStudent(null);
             }
