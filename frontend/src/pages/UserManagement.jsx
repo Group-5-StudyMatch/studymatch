@@ -21,6 +21,7 @@ import { getStudents } from '../api/studentApi'
 import DataTable from '../components/ui/DataTable'
 import ErrorState from '../components/ui/ErrorState'
 import FormField from '../components/ui/FormField'
+import { isValidEmail } from '../utils/emailValidation.js'
 
 const ROLES = ['ADMIN', 'TEACHER', 'STUDENT']
 const MIN_PASSWORD_LENGTH = 8
@@ -42,7 +43,7 @@ function validate(form, isNew) {
   if (!form.name.trim()) errors.name = 'Name is required.'
   if (isNew) {
     if (!form.email.trim()) errors.email = 'Email is required.'
-    else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) errors.email = 'Enter a valid email.'
+    else if (!isValidEmail(form.email)) errors.email = 'Enter a valid email.'
     if (form.password.length < MIN_PASSWORD_LENGTH) {
       errors.password = `At least ${MIN_PASSWORD_LENGTH} characters.`
     }

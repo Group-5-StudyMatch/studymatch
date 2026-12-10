@@ -12,6 +12,7 @@ import PageSkeleton from '../components/ui/PageSkeleton'
 
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useToast } from '../hooks/useToast'
+import { isValidEmail } from '../utils/emailValidation.js'
 
 // a blank slate for the form so we dont have to type this out multiple times
 const EMPTY = { institutionalNumber: '', name: '', email: '' }
@@ -81,7 +82,7 @@ export default function StudentForm() {
     if (!form.institutionalNumber.trim()) errors.institutionalNumber = 'Required'
     if (!form.name.trim()) errors.name = 'Required'
     if (!form.email.trim()) errors.email = 'Required'
-    else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) errors.email = 'Invalid email'
+    else if (!isValidEmail(form.email)) errors.email = 'Invalid email'
     return errors
   }
 
