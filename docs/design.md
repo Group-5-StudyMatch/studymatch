@@ -114,7 +114,7 @@ Strategies:
 - `SIMILAR`: group score = 1 − average pairwise difference. It rewards groups with similar levels.
 - The formation score is the mean of its group scores. A competency is "weak" in a group if no member reaches 0.5.
 
-**Group size (decision).** The implementation uses fixed sizes between 4 and 5: `g = ceil(n / 5)` groups, sizes spread as evenly as possible, and fewer than 4 students is rejected (`InvalidGroupConfigurationException`). The teacher cannot choose a custom size. `matching.md` still describes a teacher-chosen size; that was the original idea and the code does not do it. Manual moves and swaps (G10) also keep groups between 4 and 5.
+**Group size (decision).** The implementation uses fixed sizes between 4 and 5: `g = ceil(n / 5)` groups, sizes spread as evenly as possible, and totals that cannot be split into groups of 4 or 5 are rejected (`InvalidGroupConfigurationException`). The invalid totals are 0 to 3, 6, 7 and 11; every other total from 4 upwards works. The teacher cannot choose a custom size. `matching.md` still describes a teacher-chosen size; that was the original idea and the code does not do it. Manual moves and swaps (G10) also keep groups between 4 and 5.
 
 Manual adjustment (`GroupAdjustmentService`): runs in one transaction, locks the formation, validates before changing anything, then recalculates the score and explanation of the changed groups. A completed project cannot be adjusted. Errors: 400 invalid request, 404 not found, 409 group size violation.
 
@@ -149,9 +149,9 @@ Full rules are in [auth.md](auth.md). Summary:
 - JWT valid for 8 hours, sent as `Authorization: Bearer <token>`. The server is stateless (no sessions, CSRF disabled because no cookies are used).
 - Secrets come from environment variables: `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`. Nothing is committed.
 - Permissions are checked in the backend. The frontend also hides links and guards routes, but that is only for user experience.
-- Students can only read or change their own data (`StudentAuthorizationService`). Teachers only see students and formations of the degrees of their assigned units, and can grade only their own units.
-- Input limits on user accounts: name and e-mail up to 255 characters, valid e-mail format, password 8 to 72 bytes. Invalid input returns 400, a duplicate e-mail returns 409.
-- The frontend dev server sends security headers (CSP, X-Frame-Options, X-Content-Type-Options), see [security/frontend-headers.md](security/frontend-headers.md).
+- Students can only read or change their own data (`StudentAuthorizationService`). Teachers only see students and formations of the degrees of their assigned units, and can grade only their own units. A formation linked to a curricular unit can only be created, and its activity unit or status changed, by an admin or by a teacher assigned to that unit (otherwise 403), and all selected students must belong to that unit's degree (otherwise 400).
+- Input limits on user accounts: name and e-mail up to 255 characters, valid e-mail format, password at least 8 characters and at most 72 UTF-8 bytes (BCrypt limit). Invalid input returns 400, a duplicate e-mail returns 409.
+- The Vite development server and the preview server both send security headers (CSP, X-Frame-Options, X-Content-Type-Options), see [security/frontend-headers.md](security/frontend-headers.md).
 - Known limitations: the token is kept in `localStorage` (risk if there is an XSS bug), logout does not revoke the token on the server and there is no limit on failed logins.
 
 ## 8. Frontend
@@ -202,4 +202,4 @@ Screens:
 - Standalone admin screens for courses, course units and academic records are not built (their links are hidden in the navigation). Enrollment and teacher assignment are in Academic management.
 - Enrollment is at degree level, not per term, class or curricular unit. Formation access is based on the current enrollment, not on a snapshot ([academic-management.md](academic-management.md)).
 - Dashboard statistics are global (not limited to the teacher's degrees).
-- Group chat is text only and has no notifications or live updates ([student-workspace.md](student-workspace.md)).
+- Group chat is text only. The open conversation refreshes every four seconds; there are no notifications or WebSockets ([student-workspace.md](student-workspace.md)).
